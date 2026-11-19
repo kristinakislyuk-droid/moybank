@@ -2,74 +2,8 @@ import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 
 import { categoryIcon } from "@/lib/categories";
-import {
-  CURRENCIES,
-  formatMoney,
-  type CategoryTotal,
-  type Currency,
-  type Summary,
-  type Txn,
-} from "@/lib/finance";
+import { formatMoney, type CategoryTotal, type Currency, type Txn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
-
-export function BalanceCard({
-  summary,
-  currency,
-  onCurrency,
-  monthLabel,
-  ratesNote,
-}: {
-  summary: Summary | null;
-  currency: Currency;
-  onCurrency: (c: Currency) => void;
-  monthLabel: string;
-  ratesNote: string;
-}) {
-  return (
-    <section className="rounded-3xl bg-ink-gradient p-5 text-ink-foreground shadow-float animate-rise">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-ink-muted">Остаток за {monthLabel}</p>
-        <div className="flex rounded-full bg-ink-foreground/10 p-0.5" role="group" aria-label="Валюта итогов">
-          {CURRENCIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => onCurrency(c)}
-              aria-pressed={c === currency}
-              className={cn(
-                "h-7 rounded-full px-2.5 text-[11px] font-bold transition-colors",
-                c === currency ? "bg-accent text-accent-foreground" : "text-ink-muted",
-              )}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {summary ? (
-        <>
-          <p className="mt-2 break-words font-display text-[2.4rem] font-semibold leading-none">
-            {formatMoney(summary.balance, currency)}
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-2.5 text-sm">
-            <div className="rounded-2xl bg-ink-foreground/10 p-3">
-              <p className="text-ink-muted">Доходы</p>
-              <p className="mt-0.5 font-semibold">+{formatMoney(summary.income, currency)}</p>
-            </div>
-            <div className="rounded-2xl bg-ink-foreground/10 p-3">
-              <p className="text-ink-muted">Расходы</p>
-              <p className="mt-0.5 font-semibold">−{formatMoney(summary.expense, currency)}</p>
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="mt-3 h-[104px] animate-pulse rounded-2xl bg-ink-foreground/10" />
-      )}
-      <p className="mt-4 text-[11px] text-ink-muted">{ratesNote}</p>
-    </section>
-  );
-}
 
 export function CategoryBreakdown({ items, currency }: { items: CategoryTotal[]; currency: Currency }) {
   if (items.length === 0) return null;

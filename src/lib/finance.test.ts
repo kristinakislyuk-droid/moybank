@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { byCategory, convert, monthRange, shiftMonth, summarize, type Rates, type Txn } from "./finance";
+import {
+  byCategory,
+  convert,
+  goalProgress,
+  investmentReturn,
+  positionValue,
+  monthRange,
+  parseAmount,
+  shiftMonth,
+  summarize,
+  totalIn,
+  type Rates,
+  type Txn,
+} from "./finance";
 
 // NBRB-style rates: BYN per one unit.
-const rates: Rates = { BYN: 1, USD: 3, EUR: 3.3, RUB: 0.0365 };
+const rates: Rates = { BYN: 1, USD: 3, EUR: 3.3, RUB: 0.0365, BTC: 180000 };
 
 const txn = (p: Partial<Txn>): Txn => ({
   id: Math.random().toString(),
@@ -63,5 +76,60 @@ describe("months", () => {
 
   it("moves from January back to December of the previous year", () => {
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+  });
+});
+
+describe("bitcoin", () => {
+  it("converts 0.001 BTC into BYN", () => {
+    expect(convert(0.001, "BTC", "BYN", rates)).toBe(180);
+  });
+
+  it("keeps satoshi precision when parsing a bitcoin amount", () => {
+    expect(parseAmount("0,00012345", "BTC")).toBe(0.00012345);
+  });
+
+  it("rounds fiat input to kopecks", () => {
+    expect(parseAmount("1 234,567", "BYN")).toBe(1234.57);
+  });
+
+  it("rejects zero and garbage", () => {
+    expect(parseAmount("0", "BYN")).toBeNull();
+    expect(parseAmount("abc", "USD")).toBeNull();
+  });
+});
+
+describe("savings", () => {
+  it("adds savings in different currencies into one total", () => {
+    expect(
+      totalIn(
+        [
+          { amount: 100, currency: "USD" },
+          { amount: 0.01, currency: "BTC" },
+          { amount: 200, currency: "BYN" },
+        ],
+        "BYN",
+        rates,
+      ),
+    ).toBe(2300);
+  });
+
+  it("caps piggy bank progress at 100%", () => {
+    expect(goalProgress(150, 100)).toBe(1);
+    expect(goalProgress(25, 100)).toBe(0.25);
+  });
+
+  it("computes investment profit relative to what was invested", () => {
+    expect(investmentReturn(1200, 1000)).toEqual({ profit: 200, pct: 0.2 });
+    expect(investmentReturn(1200, null)).toBeNull();
+  });
+});
+
+describe("Moscow Exchange stocks", () => {
+  it("values a position as shares times the current price in rubles", () => {
+    expect(positionValue(10, 294.11)).toBe(2941.1);
+  });
+
+  it("has no value while the price is unknown", () => {
+    expect(positionValue(10, null)).toBeNull();
   });
 });

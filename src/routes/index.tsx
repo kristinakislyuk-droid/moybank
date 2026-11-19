@@ -9,12 +9,12 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Бюджет — учёт личных финансов" },
+      { title: "Банк — учёт личных финансов" },
       {
         name: "description",
         content: "Записывайте доходы и расходы в BYN, рублях, долларах и евро и видьте остаток месяца.",
       },
-      { property: "og:title", content: "Бюджет — учёт личных финансов" },
+      { property: "og:title", content: "Банк — учёт личных финансов" },
       {
         property: "og:description",
         content: "Доходы, расходы и остаток в нескольких валютах — по курсу Нацбанка.",
@@ -49,13 +49,13 @@ function Index() {
             <span className="mt-2 block text-muted-foreground">Без таблиц.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted-foreground">
-            Записывайте доходы и траты в любой валюте — «Бюджет» сведёт всё в одну сумму по курсу
+            Записывайте доходы и траты в любой валюте — «Банк» сведёт всё в одну сумму по курсу
             Нацбанка.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild variant="hero" size="lg">
               <Link to={signedIn ? "/dashboard" : "/auth"}>
-                {signedIn ? "Открыть мой бюджет" : "Начать бесплатно"}
+                {signedIn ? "Открыть мой банк" : "Начать бесплатно"}
                 <ArrowRight />
               </Link>
             </Button>

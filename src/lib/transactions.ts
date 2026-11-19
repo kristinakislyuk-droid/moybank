@@ -10,15 +10,15 @@ export function transactionsQuery(month: string) {
       const { from, to } = monthRange(month);
       const { data, error } = await supabase
         .from("transactions")
-        .select("id, kind, amount, currency, category, note, occurred_on")
+        .select("id, kind, amount, amount_exact, currency, category, note, occurred_on")
         .gte("occurred_on", from)
         .lte("occurred_on", to)
         .order("occurred_on", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []).map((r) => ({
+      return (data ?? []).map(({ amount_exact, ...r }) => ({
         ...r,
-        amount: Number(r.amount),
+        amount: Number(amount_exact ?? r.amount),
         kind: r.kind as TxnKind,
         currency: isCurrency(r.currency) ? r.currency : "BYN",
       }));
@@ -42,9 +42,12 @@ export interface TxnInput {
 }
 
 export async function saveTransaction(input: TxnInput, id?: string) {
+  // amount_exact keeps bitcoin precision; the legacy amount column is filled by the database.
+  const { amount, ...rest } = input;
+  const row = { ...rest, amount_exact: amount };
   const query = id
-    ? supabase.from("transactions").update(input).eq("id", id)
-    : supabase.from("transactions").insert(input);
+    ? supabase.from("transactions").update(row).eq("id", id)
+    : supabase.from("transactions").insert(row);
   const { error } = await query;
   if (error) throw error;
 }

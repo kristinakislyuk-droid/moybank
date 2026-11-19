@@ -8,7 +8,8 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CATEGORIES, categoryIcon } from "@/lib/categories";
-import { CURRENCIES, CURRENCY_LABELS, type Currency, type Txn, type TxnKind } from "@/lib/finance";
+import { parseAmount, type Currency, type Txn, type TxnKind } from "@/lib/finance";
+import { AmountField } from "@/components/budget/AmountField";
 import { deleteTransaction, saveTransaction } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
@@ -54,12 +55,12 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
 
   const save = useMutation({
     mutationFn: () => {
-      const value = Number(amount.replace(/\s/g, "").replace(",", "."));
-      if (!Number.isFinite(value) || value <= 0) throw new Error("amount");
+      const value = parseAmount(amount, currency);
+      if (value == null) throw new Error("amount");
       return saveTransaction(
         {
           kind,
-          amount: Math.round(value * 100) / 100,
+          amount: value,
           currency,
           category,
           note: note.trim() || null,
@@ -129,39 +130,14 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
             ))}
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-2">
-            <Label htmlFor="amount">Сумма</Label>
-            <div className="flex items-center gap-2 rounded-2xl border bg-card px-4 shadow-card">
-              <input
-                id="amount"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0,00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,\s]/g, ""))}
-                className="h-16 w-full min-w-0 flex-1 bg-transparent font-display text-3xl font-semibold outline-none placeholder:text-muted-foreground/50"
-              />
-              <span className="font-display text-xl text-muted-foreground">
-                {CURRENCY_LABELS[currency].symbol}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              {CURRENCIES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCurrency(c)}
-                  className={cn(
-                    "h-9 flex-1 rounded-full border text-sm font-semibold transition-colors",
-                    currency === c ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground",
-                  )}
-                  aria-pressed={currency === c}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </div>
+          <AmountField
+            id="amount"
+            label="Сумма"
+            value={amount}
+            onChange={setAmount}
+            currency={currency}
+            onCurrency={setCurrency}
+          />
 
           <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label>Категория</Label>

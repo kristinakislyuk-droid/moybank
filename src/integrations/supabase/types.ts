@@ -14,9 +14,148 @@ export type Database = {
   }
   public: {
     Tables: {
+      debts: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          direction: string
+          due_date: string | null
+          id: string
+          is_settled: boolean
+          note: string | null
+          person: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          direction: string
+          due_date?: string | null
+          id?: string
+          is_settled?: boolean
+          note?: string | null
+          person: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          direction?: string
+          due_date?: string | null
+          id?: string
+          is_settled?: boolean
+          note?: string | null
+          person?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      holdings: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          invested: number | null
+          kind: string
+          name: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          invested?: number | null
+          kind: string
+          name: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          invested?: number | null
+          kind?: string
+          name?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      savings_goals: {
+        Row: {
+          created_at: string
+          currency: string
+          deadline: string | null
+          id: string
+          name: string
+          saved_amount: number
+          target_amount: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          id?: string
+          name: string
+          saved_amount?: number
+          target_amount: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          id?: string
+          name?: string
+          saved_amount?: number
+          target_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stocks: {
+        Row: {
+          avg_price: number | null
+          created_at: string
+          id: string
+          name: string | null
+          quantity: number
+          ticker: string
+          user_id: string
+        }
+        Insert: {
+          avg_price?: number | null
+          created_at?: string
+          id?: string
+          name?: string | null
+          quantity: number
+          ticker: string
+          user_id?: string
+        }
+        Update: {
+          avg_price?: number | null
+          created_at?: string
+          id?: string
+          name?: string | null
+          quantity?: number
+          ticker?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
+          amount_exact: number | null
           category: string
           created_at: string
           currency: string
@@ -27,7 +166,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          amount: number
+          amount?: number
+          amount_exact?: number | null
           category: string
           created_at?: string
           currency?: string
@@ -39,6 +179,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          amount_exact?: number | null
           category?: string
           created_at?: string
           currency?: string
@@ -46,6 +187,45 @@ export type Database = {
           kind?: string
           note?: string | null
           occurred_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wishes: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          is_done: boolean
+          link: string | null
+          note: string | null
+          price: number | null
+          priority: number
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_done?: boolean
+          link?: string | null
+          note?: string | null
+          price?: number | null
+          priority?: number
+          title: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_done?: boolean
+          link?: string | null
+          note?: string | null
+          price?: number | null
+          priority?: number
+          title?: string
           user_id?: string
         }
         Relationships: []

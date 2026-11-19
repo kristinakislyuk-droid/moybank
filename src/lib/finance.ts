@@ -1,6 +1,6 @@
-// Pure money logic for «Бюджет»: currencies, conversion and monthly summaries.
+// Pure money logic for «Банк»: currencies, conversion and monthly summaries.
 
-export const CURRENCIES = ["BYN", "RUB", "USD", "EUR"] as const;
+export const CURRENCIES = ["BYN", "RUB", "USD", "EUR", "BTC"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export const DEFAULT_CURRENCY: Currency = "BYN";
 
@@ -9,7 +9,11 @@ export const CURRENCY_LABELS: Record<Currency, { symbol: string; name: string }>
   RUB: { symbol: "₽", name: "Российский рубль" },
   USD: { symbol: "$", name: "Доллар США" },
   EUR: { symbol: "€", name: "Евро" },
+  BTC: { symbol: "₿", name: "Биткоин" },
 };
+
+/** Decimal places kept for each currency (bitcoin goes down to satoshi). */
+export const CURRENCY_DECIMALS: Record<Currency, number> = { BYN: 2, RUB: 2, USD: 2, EUR: 2, BTC: 8 };
 
 export function isCurrency(value: unknown): value is Currency {
   return typeof value === "string" && (CURRENCIES as readonly string[]).includes(value);
@@ -31,6 +35,7 @@ export interface Txn {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const round8 = (n: number) => Math.round(n * 1e8) / 1e8;
 
 export function convert(amount: number, from: Currency, to: Currency, rates: Rates): number {
   if (from === to) return amount;
@@ -51,7 +56,8 @@ export function summarize(txns: Txn[], target: Currency, rates: Rates): Summary 
     if (t.kind === "income") income += value;
     else expense += value;
   }
-  return { income: round2(income), expense: round2(expense), balance: round2(income - expense) };
+  const r = target === "BTC" ? round8 : round2;
+  return { income: r(income), expense: r(expense), balance: r(income - expense) };
 }
 
 export interface CategoryTotal {
@@ -76,7 +82,7 @@ export function byCategory(
   return [...totals.entries()]
     .map(([category, total]) => ({
       category,
-      total: round2(total),
+      total: target === "BTC" ? round8(total) : round2(total),
       share: sum > 0 ? total / sum : 0,
     }))
     .sort((a, b) => b.total - a.total);
@@ -106,9 +112,50 @@ export function currentMonth(now = new Date()): string {
 }
 
 export function formatMoney(amount: number, currency: Currency): string {
+  const decimals = CURRENCY_DECIMALS[currency];
   const num = new Intl.NumberFormat("ru-RU", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: currency === "BTC" ? 0 : 2,
+    maximumFractionDigits: currency === "BTC" && Math.abs(amount) >= 1 ? 4 : decimals,
   }).format(amount);
   return `${num}\u00a0${CURRENCY_LABELS[currency].symbol}`;
+}
+
+/** Parses user input like "1 234,5" into a number rounded to the currency's precision; null if invalid or not positive. */
+export function parseAmount(input: string, currency: Currency): number | null {
+  const cleaned = input.replace(/[\s\u00a0]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const f = 10 ** CURRENCY_DECIMALS[currency];
+  const rounded = Math.round(value * f) / f;
+  return rounded > 0 ? rounded : null;
+}
+
+/** Sum of amounts in mixed currencies, converted into one. */
+export function totalIn(
+  items: { amount: number; currency: Currency }[],
+  target: Currency,
+  rates: Rates,
+): number {
+  const sum = items.reduce((acc, i) => acc + convert(i.amount, i.currency, target, rates), 0);
+  const f = 10 ** CURRENCY_DECIMALS[target];
+  return Math.round(sum * f) / f;
+}
+
+/** Share of a piggy bank's goal already saved, from 0 to 1. */
+export function goalProgress(saved: number, target: number): number {
+  if (target <= 0) return 0;
+  return Math.min(1, Math.max(0, saved / target));
+}
+
+/** Profit of an investment: absolute and relative to what was put in. */
+export function investmentReturn(current: number, invested: number | null): { profit: number; pct: number } | null {
+  if (invested == null || invested <= 0) return null;
+  return { profit: current - invested, pct: (current - invested) / invested };
+}
+
+/** Market value of a stock position in rubles; null while the price is unknown. */
+export function positionValue(quantity: number, price: number | null): number | null {
+  if (price == null) return null;
+  return Math.round(quantity * price * 100) / 100;
 }

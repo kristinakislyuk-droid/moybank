@@ -15,6 +15,20 @@
       "when": 1795118558777,
       "tag": "0001_add_transaction_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795119442018,
+      "tag": "0002_savings_wishes_debts_btc",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795119662021,
+      "tag": "0003_create_stocks",
+      "breakpoints": true
     }
   ]
 }

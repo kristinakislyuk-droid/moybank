@@ -28,9 +28,9 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({ redirect: safeRedirect(s["redirect"]) }),
   head: () => ({
     meta: [
-      { title: "Вход — Бюджет" },
+      { title: "Вход — Банк" },
       { name: "description", content: "Войдите, чтобы вести учёт своих доходов и расходов." },
-      { property: "og:title", content: "Вход — Бюджет" },
+      { property: "og:title", content: "Вход — Банк" },
       { property: "og:description", content: "Войдите, чтобы вести учёт своих доходов и расходов." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
