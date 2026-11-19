@@ -102,7 +102,7 @@ function PreviewCard() {
       <div className="-mt-6 ml-6 mr-2 rounded-2xl border bg-card p-4 shadow-card">
         {[
           ["Продукты", "−412,30 Br", 70],
-          ["Кафе", "−$38,00", 40],
+          ["Кафе", "−38,00 $", 40],
           ["Транспорт", "−96,00 Br", 22],
         ].map(([name, sum, w]) => (
           <div key={name as string} className="py-1.5">

@@ -106,11 +106,9 @@ export function currentMonth(now = new Date()): string {
 }
 
 export function formatMoney(amount: number, currency: Currency): string {
-  return new Intl.NumberFormat("ru-RU", {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
+  const num = new Intl.NumberFormat("ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
+  return `${num}\u00a0${CURRENCY_LABELS[currency].symbol}`;
 }

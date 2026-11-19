@@ -100,7 +100,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="mx-auto max-h-[94vh] max-w-lg rounded-t-3xl border-0 bg-background">
+      <DrawerContent className="mx-auto max-h-[94vh] w-full max-w-lg rounded-t-3xl border-0 bg-background">
         <DrawerHeader className="pb-2 text-left">
           <DrawerTitle className="font-display text-xl">
             {editing ? "Изменить операцию" : "Новая операция"}
@@ -108,7 +108,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
           <DrawerDescription className="sr-only">Сумма, валюта, категория и дата</DrawerDescription>
         </DrawerHeader>
 
-        <form onSubmit={onSubmit} className="grid gap-5 overflow-y-auto px-4 pb-6">
+        <form onSubmit={onSubmit} className="grid w-full min-w-0 grid-cols-1 gap-5 overflow-y-auto px-4 pb-6">
           <div className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
             {(["expense", "income"] as const).map((k) => (
               <button
@@ -129,7 +129,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
             ))}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label htmlFor="amount">Сумма</Label>
             <div className="flex items-center gap-2 rounded-2xl border bg-card px-4 shadow-card">
               <input
@@ -139,7 +139,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
                 placeholder="0,00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d.,\s]/g, ""))}
-                className="h-16 min-w-0 flex-1 bg-transparent font-display text-3xl font-semibold outline-none placeholder:text-muted-foreground/50"
+                className="h-16 w-full min-w-0 flex-1 bg-transparent font-display text-3xl font-semibold outline-none placeholder:text-muted-foreground/50"
               />
               <span className="font-display text-xl text-muted-foreground">
                 {CURRENCY_LABELS[currency].symbol}
@@ -163,7 +163,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
             </div>
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label>Категория</Label>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {CATEGORIES[kind].map((c) => {
@@ -189,11 +189,11 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2">
               <Label htmlFor="date">Дата</Label>
               <Input id="date" type="date" className="h-11 rounded-xl bg-card" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-            <div className="grid gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-2">
               <Label htmlFor="note">Комментарий</Label>
               <Input id="note" className="h-11 rounded-xl bg-card" placeholder="Необязательно" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} />
             </div>

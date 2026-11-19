@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Money math (conversion, monthly totals, category totals, month ranges) lives in `src/lib/finance.ts` as pure functions with tests in `src/lib/finance.test.ts`; UI only formats results — keeps the rules testable.
+- Exchange rates come from the National Bank of Belarus public API via the `getRates` server function (`src/lib/rates.functions.ts`), expressed as BYN per one unit; totals convert through BYN — one source of truth, no API key.
+- Transactions are read and written from the browser with the generated client under RLS (`user_id = auth.uid()`); signed-in pages live under `src/routes/_authenticated/` (client-only gate) — the session is in browser storage.
