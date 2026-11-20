@@ -31,7 +31,7 @@ function SettingsPage() {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
-  const [needCurrent, setNeedCurrent] = useState(hasPassword);
+  const [needCurrent, setNeedCurrent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -66,7 +66,6 @@ function SettingsPage() {
     setCurrent("");
     setPassword("");
     setRepeat("");
-    setNeedCurrent(true);
     toast.success("Пароль сохранён — теперь можно входить по email и паролю");
   }
 
@@ -78,7 +77,7 @@ function SettingsPage() {
   }
 
   return (
-    <main className="mt-6 grid gap-6">
+    <main className="mt-6 grid grid-cols-1 gap-6">
       <h1 className="font-display text-2xl font-semibold">Настройки</h1>
 
       <section className="rounded-3xl border bg-card p-5 shadow-card">

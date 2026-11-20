@@ -32,5 +32,8 @@ use the editor.
 ## Project rules
 
 - Money math (conversion, monthly totals, category totals, month ranges) lives in `src/lib/finance.ts` as pure functions with tests in `src/lib/finance.test.ts`; UI only formats results — keeps the rules testable.
-- Exchange rates come from the National Bank of Belarus public API via the `getRates` server function (`src/lib/rates.functions.ts`), expressed as BYN per one unit; totals convert through BYN — one source of truth, no API key.
-- Transactions are read and written from the browser with the generated client under RLS (`user_id = auth.uid()`); signed-in pages live under `src/routes/_authenticated/` (client-only gate) — the session is in browser storage.
+- Exchange rates come from the `getRates` server function (`src/lib/rates.functions.ts`): fiat from the National Bank of Belarus, BTC from public exchange prices (USD × NBRB USD rate), all as BYN per one unit; totals convert through BYN — one source, no API keys.
+- Moscow Exchange share prices come from the public MOEX ISS API via `getMoexQuotes` (`src/lib/moex.functions.ts`), in rubles; stock positions store only ticker/quantity/buy price, value is computed live.
+- Transaction amounts are written to `amount_exact` (8 decimals for BTC); the legacy `amount` column is filled by a database trigger — never write `amount` directly.
+- Sign-ups are disabled in auth settings (single-owner app) and `require_current_password` is off, because it makes password updates fail for owners who signed in via OAuth and have no password yet.
+- All user data (transactions, savings_goals, holdings, stocks, wishes, debts) is read and written from the browser with the generated client under RLS (`user_id = auth.uid()`), via `src/lib/data.ts` / `src/lib/transactions.ts`; signed-in pages live under `src/routes/_authenticated/` whose layout owns the header and bottom tab bar — the session is in browser storage.

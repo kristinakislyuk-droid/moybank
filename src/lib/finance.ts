@@ -117,7 +117,7 @@ export function formatMoney(amount: number, currency: Currency): string {
     minimumFractionDigits: currency === "BTC" ? 0 : 2,
     maximumFractionDigits: currency === "BTC" && Math.abs(amount) >= 1 ? 4 : decimals,
   }).format(amount);
-  return `${num}\u00a0${CURRENCY_LABELS[currency].symbol}`;
+  return `${num.replace("-", "\u2212")}\u00a0${CURRENCY_LABELS[currency].symbol}`;
 }
 
 /** Parses user input like "1 234,5" into a number rounded to the currency's precision; null if invalid or not positive. */

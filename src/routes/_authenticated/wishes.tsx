@@ -101,7 +101,7 @@ function WishesPage() {
   );
 
   return (
-    <main className="mt-5 grid gap-6">
+    <main className="mt-5 grid grid-cols-1 gap-6">
       <TotalCard title="Желания на сумму" value={total} currency={currency} onCurrency={chooseCurrency} note={note}>
         <div className="grid grid-cols-2 gap-2.5">
           <TotalPill label="В списке" value={String(active.length)} />

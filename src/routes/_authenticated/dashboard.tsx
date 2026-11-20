@@ -100,7 +100,7 @@ function Dashboard() {
         </Button>
       </div>
 
-      <div className="mt-4 grid gap-5">
+      <div className="mt-4 grid grid-cols-1 gap-5">
         <TotalCard
           title={`Остаток за ${monthGenitive}`}
           value={summary?.balance ?? null}

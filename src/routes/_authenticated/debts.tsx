@@ -98,7 +98,7 @@ function DebtsPage() {
   };
 
   return (
-    <main className="mt-5 grid gap-6">
+    <main className="mt-5 grid grid-cols-1 gap-6">
       <TotalCard
         title={totals && totals.net < 0 ? "Итого я должна" : "Итого в мою пользу"}
         value={totals ? Math.abs(totals.net) : null}
