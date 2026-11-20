@@ -49,13 +49,13 @@ function Index() {
             <span className="mt-2 block text-muted-foreground">Без таблиц.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted-foreground">
-            Записывайте доходы и траты в любой валюте — «Банк» сведёт всё в одну сумму по курсу
-            Нацбанка.
+            Доходы, копилки, акции, желания и долги — в любой валюте. «Банк» сведёт всё в одну
+            сумму по курсу.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild variant="hero" size="lg">
               <Link to={signedIn ? "/dashboard" : "/auth"}>
-                {signedIn ? "Открыть мой банк" : "Начать бесплатно"}
+                {signedIn ? "Открыть мой банк" : "Войти"}
                 <ArrowRight />
               </Link>
             </Button>
@@ -67,9 +67,9 @@ function Index() {
 
       <section className="mt-16 grid gap-3 sm:grid-cols-3">
         {[
-          { icon: Coins, title: "4 валюты", text: "BYN, ₽, $ и € в одном месте" },
-          { icon: PieChart, title: "Куда уходят деньги", text: "Траты по категориям за месяц" },
-          { icon: ShieldCheck, title: "Только для вас", text: "Ваши записи никто не видит" },
+          { icon: Coins, title: "5 валют", text: "BYN, ₽, $, € и биткоин в одном месте" },
+          { icon: PieChart, title: "Накопления", text: "Копилки, сбережения и акции Мосбиржи" },
+          { icon: ShieldCheck, title: "Только для вас", text: "Вход по вашему паролю" },
         ].map(({ icon: Icon, title, text }) => (
           <div key={title} className="rounded-2xl border bg-card p-5 shadow-card">
             <Icon className="size-5 text-income" />

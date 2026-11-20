@@ -10,10 +10,10 @@ interface Props {
   title: string;
   children: ReactNode;
   onSubmit: () => void;
-  saving?: boolean;
-  submitLabel?: string;
-  onDelete?: () => void;
-  deleting?: boolean;
+  saving?: boolean | undefined;
+  submitLabel?: string | undefined;
+  onDelete?: (() => void) | undefined;
+  deleting?: boolean | undefined;
 }
 
 export function FormDrawer({

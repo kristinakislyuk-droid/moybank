@@ -99,6 +99,7 @@ function AuthPage() {
       if (msg.includes("Invalid login")) toast.error("Неверный email или пароль");
       else if (msg.includes("already registered")) toast.error("Такой email уже зарегистрирован");
       else if (msg.includes("Email not confirmed")) toast.error("Подтвердите email по ссылке из письма");
+      else if (msg.toLowerCase().includes("signup") || msg.toLowerCase().includes("not allowed")) toast.error("Регистрация закрыта");
       else toast.error("Не получилось. Попробуйте ещё раз");
     } finally {
       setBusy(false);
@@ -110,7 +111,8 @@ function AuthPage() {
       redirect_uri: `${window.location.origin}/auth`,
     });
     if (result.error) {
-      toast.error("Не удалось войти. Попробуйте ещё раз");
+      const m = result.error.message.toLowerCase();
+      toast.error(m.includes("signup") || m.includes("not allowed") ? "Вход только для владельца — регистрация закрыта" : "Не удалось войти. Попробуйте ещё раз");
       return;
     }
     if (result.redirected) return;
@@ -129,7 +131,7 @@ function AuthPage() {
         <p className="mt-2 text-muted-foreground">
           {mode === "forgot"
             ? "Пришлём ссылку для нового пароля на вашу почту."
-            : "Ваши деньги — только ваши. Данные видите только вы."}
+            : "Ваш личный банк. Войти можете только вы."}
         </p>
       </div>
 
@@ -203,23 +205,14 @@ function AuthPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            {mode === "signin" ? (
-              <>
-                Нет аккаунта?{" "}
-                <button type="button" className="font-semibold text-foreground underline-offset-4 hover:underline" onClick={() => setMode("signup")}>
-                  Зарегистрироваться
-                </button>
-              </>
-            ) : (
-              <>
-                Уже есть аккаунт?{" "}
-                <button type="button" className="font-semibold text-foreground underline-offset-4 hover:underline" onClick={() => setMode("signin")}>
-                  Войти
-                </button>
-              </>
-            )}
-          </p>
+          {mode === "forgot" && (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              <button type="button" className="font-semibold text-foreground underline-offset-4 hover:underline" onClick={() => setMode("signin")}>
+                Вернуться ко входу
+              </button>
+            </p>
+          )}
+          <p className="mt-6 text-center text-xs text-muted-foreground">Это личный банк — регистрация новых аккаунтов закрыта.</p>
         </>
       )}
     </main>

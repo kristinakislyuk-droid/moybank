@@ -1,0 +1,154 @@
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { format, isBefore, parseISO, startOfToday } from "date-fns";
+import { ru } from "date-fns/locale";
+import { Check, Plus, Undo2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { FabSlot } from "@/components/budget/AppNav";
+import { Segmented } from "@/components/budget/FormDrawer";
+import { EmptyHint } from "@/components/budget/Section";
+import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
+import { DebtForm } from "@/components/budget/forms/DebtForm";
+import { Button } from "@/components/ui/button";
+import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { useEditor } from "@/hooks/use-editor";
+import { useRates } from "@/hooks/use-rates";
+import { debtsQuery, setDebtSettled, type Debt, type DebtDirection } from "@/lib/data";
+import { formatMoney, totalIn } from "@/lib/finance";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/debts")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(debtsQuery),
+  head: () => ({
+    meta: [
+      { title: "Долги — Банк" },
+      { name: "description", content: "Кто должен мне и кому должна я." },
+      { property: "og:title", content: "Долги — Банк" },
+      { property: "og:description", content: "Кто должен мне и кому должна я." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: DebtsPage,
+});
+
+function DebtsPage() {
+  const { data: debts } = useSuspenseQuery(debtsQuery);
+  const { rates, note } = useRates();
+  const [currency, chooseCurrency] = useDisplayCurrency();
+  const [tab, setTab] = useState<DebtDirection>("owed_to_me");
+  const [showClosed, setShowClosed] = useState(false);
+  const editor = useEditor<Debt>();
+  const qc = useQueryClient();
+
+  const settle = useMutation({
+    mutationFn: (d: Debt) => setDebtSettled(d.id, !d.is_settled),
+    onSuccess: (_x, d) => {
+      void qc.invalidateQueries({ queryKey: ["debts"] });
+      toast.success(d.is_settled ? "Долг снова открыт" : "Долг закрыт");
+    },
+    onError: () => toast.error("Не удалось сохранить"),
+  });
+
+  const open = debts.filter((d) => !d.is_settled);
+  const totals = useMemo(() => {
+    if (!rates) return null;
+    const toMe = totalIn(open.filter((d) => d.direction === "owed_to_me"), currency, rates);
+    const iOwe = totalIn(open.filter((d) => d.direction === "i_owe"), currency, rates);
+    return { toMe, iOwe, net: toMe - iOwe };
+  }, [rates, open, currency]);
+
+  const list = open.filter((d) => d.direction === tab);
+  const closed = debts.filter((d) => d.is_settled && d.direction === tab);
+  const today = startOfToday();
+
+  const row = (d: Debt) => {
+    const overdue = !d.is_settled && d.due_date != null && isBefore(parseISO(d.due_date), today);
+    return (
+      <li key={d.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
+        <button type="button" onClick={() => editor.openEdit(d)} className="min-w-0 flex-1 text-left">
+          <span className={cn("block truncate font-semibold", d.is_settled && "text-muted-foreground line-through")}>{d.person}</span>
+          <span className={cn("block truncate text-xs", overdue ? "font-semibold text-expense" : "text-muted-foreground")}>
+            {d.due_date
+              ? `${overdue ? "просрочено · " : "до "}${format(parseISO(d.due_date), "d MMMM", { locale: ru })}`
+              : "без срока"}
+            {d.note ? ` · ${d.note}` : ""}
+          </span>
+        </button>
+        <span
+          className={cn(
+            "font-semibold",
+            d.is_settled ? "text-muted-foreground" : d.direction === "owed_to_me" ? "text-income" : "text-expense",
+          )}
+        >
+          {formatMoney(d.amount, d.currency)}
+        </span>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={d.is_settled ? "Открыть снова" : d.direction === "owed_to_me" ? "Мне вернули" : "Я вернула"}
+          onClick={() => settle.mutate(d)}
+        >
+          {d.is_settled ? <Undo2 /> : <Check />}
+        </Button>
+      </li>
+    );
+  };
+
+  return (
+    <main className="mt-5 grid gap-6">
+      <TotalCard
+        title={totals && totals.net < 0 ? "Итого я должна" : "Итого в мою пользу"}
+        value={totals ? Math.abs(totals.net) : null}
+        currency={currency}
+        onCurrency={chooseCurrency}
+        note={note}
+      >
+        <div className="grid grid-cols-2 gap-2.5">
+          <TotalPill label="Мне должны" value={totals ? `+${formatMoney(totals.toMe, currency)}` : "…"} />
+          <TotalPill label="Я должна" value={totals ? `−${formatMoney(totals.iOwe, currency)}` : "…"} />
+        </div>
+      </TotalCard>
+
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "owed_to_me", label: "Мне должны", activeClass: "bg-income text-primary-foreground" },
+          { value: "i_owe", label: "Я должна", activeClass: "bg-expense text-primary-foreground" },
+        ]}
+      />
+
+      {list.length === 0 ? (
+        <EmptyHint text={tab === "owed_to_me" ? "Никто не должен — или запишите, кому давали в долг." : "Долгов нет — так держать!"} />
+      ) : (
+        <ul className="overflow-hidden rounded-3xl border bg-card shadow-card animate-rise">{list.map(row)}</ul>
+      )}
+
+      {closed.length > 0 && (
+        <section>
+          <Button variant="ghost" size="sm" onClick={() => setShowClosed((v) => !v)}>
+            {showClosed ? "Скрыть закрытые" : `Закрытые (${closed.length})`}
+          </Button>
+          {showClosed && <ul className="mt-2 overflow-hidden rounded-3xl border bg-card/70">{closed.map(row)}</ul>}
+        </section>
+      )}
+
+      <FabSlot>
+        <Button variant="hero" size="lg" className="h-14 px-8" onClick={editor.openNew}>
+          <Plus className="!size-5" /> Долг
+        </Button>
+      </FabSlot>
+
+      <DebtForm
+        open={editor.open}
+        onOpenChange={editor.setOpen}
+        editing={editor.editing}
+        defaultDirection={tab}
+        defaultCurrency={currency}
+      />
+    </main>
+  );
+}

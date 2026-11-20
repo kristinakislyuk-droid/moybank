@@ -65,7 +65,7 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
         onChange={setDirection}
         options={[
           { value: "owed_to_me", label: "Мне должны", activeClass: "bg-income text-primary-foreground" },
-          { value: "i_owe", label: "Я должен", activeClass: "bg-expense text-primary-foreground" },
+          { value: "i_owe", label: "Я должна", activeClass: "bg-expense text-primary-foreground" },
         ]}
       />
       <div className="grid min-w-0 grid-cols-1 gap-2">

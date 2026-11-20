@@ -1,0 +1,128 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => ({
+    meta: [
+      { title: "Настройки — Банк" },
+      { name: "description", content: "Пароль для входа и выход из аккаунта." },
+      { property: "og:title", content: "Настройки — Банк" },
+      { property: "og:description", content: "Пароль для входа и выход из аккаунта." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SettingsPage,
+});
+
+function SettingsPage() {
+  const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const hasPassword = (user.identities ?? []).some((i) => i.provider === "email");
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [needCurrent, setNeedCurrent] = useState(hasPassword);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) {
+      toast.error("Пароль должен быть не короче 8 символов");
+      return;
+    }
+    if (password !== repeat) {
+      toast.error("Пароли не совпадают");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser(
+      needCurrent && current ? { password, current_password: current } : { password },
+    );
+    setBusy(false);
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("current password")) {
+        setNeedCurrent(true);
+        toast.error("Введите текущий пароль");
+      } else if (msg.includes("pwned") || msg.includes("weak") || msg.includes("leaked")) {
+        toast.error("Этот пароль слишком простой или уже утекал в сеть — придумайте другой");
+      } else if (msg.includes("same")) {
+        toast.error("Новый пароль совпадает со старым");
+      } else {
+        toast.error("Не удалось сохранить пароль");
+      }
+      return;
+    }
+    setCurrent("");
+    setPassword("");
+    setRepeat("");
+    setNeedCurrent(true);
+    toast.success("Пароль сохранён — теперь можно входить по email и паролю");
+  }
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    void navigate({ to: "/auth", replace: true });
+  }
+
+  return (
+    <main className="mt-6 grid gap-6">
+      <h1 className="font-display text-2xl font-semibold">Настройки</h1>
+
+      <section className="rounded-3xl border bg-card p-5 shadow-card">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <KeyRound className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-semibold">{hasPassword ? "Сменить пароль" : "Установить пароль"}</h2>
+            <p className="truncate text-sm text-muted-foreground">Вход: {user.email}</p>
+          </div>
+        </div>
+
+        <form onSubmit={onSubmit} className="mt-5 grid gap-4">
+          {needCurrent && (
+            <div className="grid gap-2">
+              <Label htmlFor="current">Текущий пароль</Label>
+              <Input id="current" type="password" autoComplete="current-password" className="h-12 rounded-xl" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            </div>
+          )}
+          <div className="grid gap-2">
+            <Label htmlFor="new">Новый пароль</Label>
+            <Input id="new" type="password" autoComplete="new-password" className="h-12 rounded-xl" placeholder="Не короче 8 символов" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="repeat">Повторите пароль</Label>
+            <Input id="repeat" type="password" autoComplete="new-password" className="h-12 rounded-xl" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          </div>
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy ? "Сохраняю…" : "Сохранить пароль"}
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex gap-3 rounded-3xl bg-income-soft p-5 text-sm">
+        <ShieldCheck className="size-5 shrink-0 text-income" />
+        <p>
+          Регистрация новых аккаунтов закрыта — войти в «Банк» можете только вы. Ваши записи никто другой не видит.
+        </p>
+      </section>
+
+      <Button variant="outline" size="lg" onClick={signOut}>
+        <LogOut /> Выйти из аккаунта
+      </Button>
+    </main>
+  );
+}
