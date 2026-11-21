@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      categories: {
+        Row: {
+          created_at: string
+          icon: string
+          id: string
+          kind: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          icon?: string
+          id?: string
+          kind?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string
+          id?: string
+          kind?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       debts: {
         Row: {
           amount: number
@@ -22,6 +49,7 @@ export type Database = {
           direction: string
           due_date: string | null
           id: string
+          interest_pct: number | null
           is_settled: boolean
           note: string | null
           person: string
@@ -34,6 +62,7 @@ export type Database = {
           direction: string
           due_date?: string | null
           id?: string
+          interest_pct?: number | null
           is_settled?: boolean
           note?: string | null
           person: string
@@ -46,6 +75,7 @@ export type Database = {
           direction?: string
           due_date?: string | null
           id?: string
+          interest_pct?: number | null
           is_settled?: boolean
           note?: string | null
           person?: string
@@ -89,12 +119,201 @@ export type Database = {
         }
         Relationships: []
       }
+      kid_capital: {
+        Row: {
+          amount: number
+          converted_on: string | null
+          created_at: string
+          currency: string
+          id: string
+          note: string | null
+          occurred_on: string
+          usd_amount: number | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          converted_on?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          usd_amount?: number | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          converted_on?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          note?: string | null
+          occurred_on?: string
+          usd_amount?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mining: {
+        Row: {
+          created_at: string
+          id: string
+          invested_usd: number
+          mined_btc: number
+          name: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invested_usd?: number
+          mined_btc?: number
+          name: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invested_usd?: number
+          mined_btc?: number
+          name?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      planned_payments: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          currency: string
+          id: string
+          is_paid: boolean
+          month: string
+          title: string
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_paid?: boolean
+          month: string
+          title: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_paid?: boolean
+          month?: string
+          title?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recurring_items: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          kind: string
+          name: string
+          person: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind?: string
+          name: string
+          person?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind?: string
+          name?: string
+          person?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recurring_marks: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          debt_id: string | null
+          id: string
+          item_id: string
+          kid_entry_id: string | null
+          month: string
+          status: string
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          debt_id?: string | null
+          id?: string
+          item_id: string
+          kid_entry_id?: string | null
+          month: string
+          status: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          debt_id?: string | null
+          id?: string
+          item_id?: string
+          kid_entry_id?: string | null
+          month?: string
+          status?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_marks_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       savings_goals: {
         Row: {
           created_at: string
           currency: string
           deadline: string | null
           id: string
+          kind: string
           name: string
           saved_amount: number
           target_amount: number
@@ -105,6 +324,7 @@ export type Database = {
           currency?: string
           deadline?: string | null
           id?: string
+          kind?: string
           name: string
           saved_amount?: number
           target_amount: number
@@ -115,6 +335,7 @@ export type Database = {
           currency?: string
           deadline?: string | null
           id?: string
+          kind?: string
           name?: string
           saved_amount?: number
           target_amount?: number
@@ -196,6 +417,7 @@ export type Database = {
           created_at: string
           currency: string
           id: string
+          image_path: string | null
           is_done: boolean
           link: string | null
           note: string | null
@@ -208,6 +430,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          image_path?: string | null
           is_done?: boolean
           link?: string | null
           note?: string | null
@@ -220,6 +443,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          image_path?: string | null
           is_done?: boolean
           link?: string | null
           note?: string | null

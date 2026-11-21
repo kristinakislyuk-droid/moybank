@@ -159,3 +159,55 @@ export function positionValue(quantity: number, price: number | null): number | 
   if (price == null) return null;
   return Math.round(quantity * price * 100) / 100;
 }
+
+/** What a borrower must return: the loan plus a one-time interest percent. */
+export function debtTotal(amount: number, interestPct: number | null): number {
+  if (interestPct == null || interestPct <= 0) return amount;
+  return Math.round(amount * (1 + interestPct / 100) * 1e8) / 1e8;
+}
+
+/** Bitcoin mining: what was put in (USD), what the mined coins are worth now and the profit. */
+export function miningStats(investedUsd: number, minedBtc: number, rates: Rates) {
+  const valueUsd = Math.round(convert(minedBtc, "BTC", "USD", rates) * 100) / 100;
+  const profitUsd = Math.round((valueUsd - investedUsd) * 100) / 100;
+  return { valueUsd, profitUsd, pct: investedUsd > 0 ? profitUsd / investedUsd : null };
+}
+
+export interface KidEntry {
+  amount: number;
+  currency: Currency;
+  usd_amount: number | null;
+}
+
+/** Child's capital: money still in its original currency plus what was exchanged into dollars. */
+export function kidCapital(entries: KidEntry[]): { notConverted: { amount: number; currency: Currency }[]; usd: number } {
+  const by = new Map<Currency, number>();
+  let usd = 0;
+  for (const e of entries) {
+    if (e.usd_amount != null) usd += e.usd_amount;
+    else by.set(e.currency, (by.get(e.currency) ?? 0) + e.amount);
+  }
+  return {
+    notConverted: [...by.entries()].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 })),
+    usd: Math.round(usd * 100) / 100,
+  };
+}
+
+export interface PlannedItem {
+  amount: number;
+  currency: Currency;
+  is_paid: boolean;
+}
+
+/** Month budget plan: total of mandatory payments, how much is already paid and what is left. */
+export function planSummary(items: PlannedItem[], target: Currency, rates: Rates) {
+  const planned = totalIn(items, target, rates);
+  const paid = totalIn(items.filter((i) => i.is_paid), target, rates);
+  const f = 10 ** CURRENCY_DECIMALS[target];
+  return { planned, paid, left: Math.round((planned - paid) * f) / f };
+}
+
+/** Coin jar: adds a coin and keeps two decimals. */
+export function addCoin(saved: number, coin: number): number {
+  return Math.round((saved + coin) * 100) / 100;
+}

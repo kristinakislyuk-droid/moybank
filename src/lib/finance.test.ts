@@ -133,3 +133,44 @@ describe("Moscow Exchange stocks", () => {
     expect(positionValue(10, null)).toBeNull();
   });
 });
+
+import { addCoin, debtTotal, kidCapital, miningStats, planSummary } from "./finance";
+
+describe("new rules", () => {
+  it("debt of 1000 at 10% must be returned as 1100", () => {
+    expect(debtTotal(1000, 10)).toBe(1100);
+  });
+  it("debt without interest is returned as is", () => {
+    expect(debtTotal(500, null)).toBe(500);
+  });
+  it("mining: 0.01 BTC at 60000 $ is worth 600 $, 100 $ profit on 500 $ invested", () => {
+    // BTC 180000 BYN / USD 3 BYN = 60000 $
+    const s = miningStats(500, 0.01, rates);
+    expect(s.valueUsd).toBe(600);
+    expect(s.profitUsd).toBe(100);
+    expect(s.pct).toBeCloseTo(0.2);
+  });
+  it("Mishka capital keeps 1059 Br until exchanged, then counts dollars", () => {
+    const c = kidCapital([
+      { amount: 1059, currency: "BYN", usd_amount: null },
+      { amount: 1059, currency: "BYN", usd_amount: 353 },
+    ]);
+    expect(c.notConverted).toEqual([{ currency: "BYN", amount: 1059 }]);
+    expect(c.usd).toBe(353);
+  });
+  it("month plan shows planned, paid and left", () => {
+    const s = planSummary(
+      [
+        { amount: 300, currency: "BYN", is_paid: true },
+        { amount: 100, currency: "USD", is_paid: false },
+      ],
+      "BYN",
+      rates,
+    );
+    expect(s).toEqual({ planned: 600, paid: 300, left: 300 });
+  });
+  it("coin jar adds 1 or 2 rubles", () => {
+    expect(addCoin(10, 1)).toBe(11);
+    expect(addCoin(11, 2)).toBe(13);
+  });
+});

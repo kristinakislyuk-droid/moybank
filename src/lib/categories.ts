@@ -1,18 +1,39 @@
 import {
+  Baby,
+  Bike,
+  BookOpen,
   Bus,
+  Car,
+  Cat,
   Coffee,
+  Dumbbell,
+  Fuel,
+  Gamepad2,
   Gift,
+  GraduationCap,
   HeartPulse,
   Home,
   type LucideIcon,
   Laptop,
+  Lightbulb,
   MoreHorizontal,
+  Music,
+  Palette,
   PiggyBank,
+  Pill,
+  Plane,
   Popcorn,
+  Scissors,
   Shirt,
+  ShoppingBag,
   ShoppingBasket,
   Smartphone,
+  Sparkles,
+  Tag,
+  Utensils,
   Wallet,
+  Wifi,
+  Wrench,
 } from "lucide-react";
 import type { TxnKind } from "./finance";
 
@@ -32,6 +53,42 @@ export const CATEGORIES: Record<TxnKind, string[]> = {
   income: ["Зарплата", "Подработка", "Подарки", "Накопления", "Другое"],
 };
 
+/** Icons a custom category can use, by stored key. */
+export const ICON_CHOICES: Record<string, LucideIcon> = {
+  tag: Tag,
+  basket: ShoppingBasket,
+  bag: ShoppingBag,
+  utensils: Utensils,
+  coffee: Coffee,
+  car: Car,
+  fuel: Fuel,
+  bus: Bus,
+  bike: Bike,
+  plane: Plane,
+  home: Home,
+  bulb: Lightbulb,
+  wifi: Wifi,
+  phone: Smartphone,
+  health: HeartPulse,
+  pill: Pill,
+  baby: Baby,
+  cat: Cat,
+  shirt: Shirt,
+  scissors: Scissors,
+  sparkles: Sparkles,
+  gift: Gift,
+  popcorn: Popcorn,
+  game: Gamepad2,
+  music: Music,
+  book: BookOpen,
+  study: GraduationCap,
+  sport: Dumbbell,
+  palette: Palette,
+  wrench: Wrench,
+  laptop: Laptop,
+  wallet: Wallet,
+};
+
 const ICONS: Record<string, LucideIcon> = {
   Продукты: ShoppingBasket,
   Кафе: Coffee,
@@ -47,6 +104,9 @@ const ICONS: Record<string, LucideIcon> = {
   Накопления: PiggyBank,
 };
 
-export function categoryIcon(category: string): LucideIcon {
+/** Icon for a category; custom categories pass their own icon map (name → icon key). */
+export function categoryIcon(category: string, custom?: Map<string, string>): LucideIcon {
+  const key = custom?.get(category);
+  if (key && ICON_CHOICES[key]) return ICON_CHOICES[key];
   return ICONS[category] ?? MoreHorizontal;
 }

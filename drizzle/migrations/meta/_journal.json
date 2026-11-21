@@ -29,6 +29,13 @@
       "when": 1795119662021,
       "tag": "0003_create_stocks",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795231513839,
+      "tag": "0004_bank_v3_features",
+      "breakpoints": true
     }
   ]
 }
