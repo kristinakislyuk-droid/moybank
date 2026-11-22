@@ -1,15 +1,20 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Loader2, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CATEGORIES, categoryIcon } from "@/lib/categories";
-import { parseAmount, type Currency, type Txn, type TxnKind } from "@/lib/finance";
+import { CATEGORIES } from "@/lib/categories";
+import { isCurrency, parseAmount, type Currency, type Txn, type TxnKind } from "@/lib/finance";
 import { AmountField } from "@/components/budget/AmountField";
+import { CategoryPicker } from "@/components/budget/CategoryPicker";
+import { useCategories } from "@/hooks/use-categories";
+import { blobToDataUrl, resizeImage } from "@/lib/image";
+import { scanReceipt } from "@/lib/receipt.functions";
 import { deleteTransaction, saveTransaction } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +38,35 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
   const [category, setCategory] = useState(CATEGORIES.expense[0] ?? "Другое");
   const [date, setDate] = useState(todayIso());
   const [note, setNote] = useState("");
+  const { list } = useCategories();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const scan = useServerFn(scanReceipt);
+  const [scanning, setScanning] = useState(false);
+
+  async function onReceipt(file: File | undefined) {
+    if (!file) return;
+    setScanning(true);
+    try {
+      const image = await blobToDataUrl(await resizeImage(file, 1600, 0.85));
+      const r = await scan({ data: { image, categories: list("expense") } });
+      if (r.error && r.amount == null) {
+        toast.error(r.error);
+        return;
+      }
+      setKind("expense");
+      if (r.amount != null) setAmount(String(r.amount).replace(".", ","));
+      if (r.currency && isCurrency(r.currency)) setCurrency(r.currency);
+      if (r.date) setDate(r.date);
+      if (r.category) setCategory(r.category);
+      if (r.store) setNote(r.store);
+      toast.success("Чек распознан — проверьте и сохраните");
+    } catch {
+      toast.error("Не удалось распознать чек");
+    } finally {
+      setScanning(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -91,7 +125,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
 
   function switchKind(next: TxnKind) {
     setKind(next);
-    if (!CATEGORIES[next].includes(category)) setCategory(CATEGORIES[next][0] ?? "Другое");
+    if (!list(next).includes(category)) setCategory(CATEGORIES[next][0] ?? "Другое");
   }
 
   function onSubmit(e: FormEvent) {
@@ -130,6 +164,24 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
             ))}
           </div>
 
+          {!editing && (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                aria-label="Фото чека"
+                onChange={(e) => void onReceipt(e.target.files?.[0])}
+              />
+              <Button type="button" variant="outline" disabled={scanning} onClick={() => fileRef.current?.click()}>
+                {scanning ? <Loader2 className="animate-spin" /> : <ScanLine />}
+                {scanning ? "Читаю чек…" : "Сфотографировать чек"}
+              </Button>
+            </>
+          )}
+
           <AmountField
             id="amount"
             label="Сумма"
@@ -139,30 +191,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
             onCurrency={setCurrency}
           />
 
-          <div className="grid min-w-0 grid-cols-1 gap-2">
-            <Label>Категория</Label>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {CATEGORIES[kind].map((c) => {
-                const Icon = categoryIcon(c);
-                const active = category === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCategory(c)}
-                    aria-pressed={active}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-xs font-medium transition-colors",
-                      active ? "border-primary bg-accent text-accent-foreground" : "bg-card text-muted-foreground",
-                    )}
-                  >
-                    <Icon className="size-5" />
-                    {c}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <CategoryPicker kind={kind} value={category} onChange={setCategory} />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid min-w-0 grid-cols-1 gap-2">

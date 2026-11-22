@@ -1,14 +1,14 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { format, parseISO } from "date-fns";
-import { ru } from "date-fns/locale";
-import { CandlestickChart, Landmark, PiggyBank, Plus, TrendingDown, TrendingUp } from "lucide-react";
+import { Bitcoin, CandlestickChart, Landmark, Pickaxe, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { GoalCard } from "@/components/budget/Goals";
 import { EmptyHint, Section } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { GoalForm, GoalTopUp } from "@/components/budget/forms/GoalForm";
 import { HoldingForm } from "@/components/budget/forms/HoldingForm";
+import { MiningAdd, MiningForm } from "@/components/budget/forms/MiningForm";
 import { StockForm } from "@/components/budget/forms/StockForm";
 import { Button } from "@/components/ui/button";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
@@ -17,20 +17,15 @@ import { useRates } from "@/hooks/use-rates";
 import {
   goalsQuery,
   holdingsQuery,
+  miningQuery,
   quotesQuery,
   stocksQuery,
   type Goal,
   type Holding,
+  type Mining,
   type Stock,
 } from "@/lib/data";
-import {
-  convert,
-  formatMoney,
-  goalProgress,
-  investmentReturn,
-  positionValue,
-  totalIn,
-} from "@/lib/finance";
+import { convert, formatMoney, investmentReturn, miningStats, positionValue, totalIn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/savings")({
@@ -39,13 +34,14 @@ export const Route = createFileRoute("/_authenticated/savings")({
       context.queryClient.ensureQueryData(goalsQuery),
       context.queryClient.ensureQueryData(holdingsQuery),
       context.queryClient.ensureQueryData(stocksQuery),
+      context.queryClient.ensureQueryData(miningQuery),
     ]),
   head: () => ({
     meta: [
       { title: "Накопления — Банк" },
-      { name: "description", content: "Копилки, сбережения, инвестиции и акции Мосбиржи." },
+      { name: "description", content: "Подушка безопасности, сбережения, инвестиции, майнинг и акции Мосбиржи." },
       { property: "og:title", content: "Накопления — Банк" },
-      { property: "og:description", content: "Копилки, сбережения, инвестиции и акции Мосбиржи." },
+      { property: "og:description", content: "Подушка безопасности, сбережения, инвестиции, майнинг и акции Мосбиржи." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -53,16 +49,29 @@ export const Route = createFileRoute("/_authenticated/savings")({
   component: SavingsPage,
 });
 
-function Change({ profit, pct, symbol }: { profit: string; pct: number; symbol?: boolean }) {
+function Change({ profit, pct }: { profit: string; pct: number }) {
   const up = pct >= 0;
   const Icon = up ? TrendingUp : TrendingDown;
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs font-semibold", up ? "text-income" : "text-expense")}>
       <Icon className="size-3.5" />
-      {up && symbol !== false ? "+" : ""}
+      {up ? "+" : "−"}
       {profit} · {up ? "+" : ""}
       {(pct * 100).toFixed(1).replace(".", ",")}%
     </span>
+  );
+}
+
+function SubHead({ icon: Icon, title, onAdd, addLabel }: { icon: typeof Pickaxe; title: string; onAdd: () => void; addLabel: string }) {
+  return (
+    <div className="mt-4 flex items-center justify-between px-1">
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+        <Icon className="size-4" /> {title}
+      </h3>
+      <Button variant="ghost" size="sm" onClick={onAdd} aria-label={addLabel}>
+        <Plus /> Добавить
+      </Button>
+    </div>
   );
 }
 
@@ -70,6 +79,7 @@ function SavingsPage() {
   const { data: goals } = useSuspenseQuery(goalsQuery);
   const { data: holdings } = useSuspenseQuery(holdingsQuery);
   const { data: stocks } = useSuspenseQuery(stocksQuery);
+  const { data: mining } = useSuspenseQuery(miningQuery);
   const { data: quotesResult, isLoading: quotesLoading } = useQuery(quotesQuery(stocks.map((s) => s.ticker)));
   const { rates, note } = useRates();
   const [currency, chooseCurrency] = useDisplayCurrency();
@@ -79,20 +89,29 @@ function SavingsPage() {
   const holdingEditor = useEditor<Holding>();
   const [holdingKind, setHoldingKind] = useState<Holding["kind"]>("savings");
   const stockEditor = useEditor<Stock>();
+  const miningEditor = useEditor<Mining>();
+  const [mineAdd, setMineAdd] = useState<Mining | null>(null);
 
+  const cushions = goals.filter((g) => g.kind === "cushion");
   const savings = holdings.filter((h) => h.kind === "savings");
   const investments = holdings.filter((h) => h.kind === "investment");
   const quotes = quotesResult?.quotes ?? {};
 
   const stockRub = stocks.reduce((sum, s) => sum + (positionValue(s.quantity, quotes[s.ticker]?.price ?? null) ?? 0), 0);
+  const stockCost = stocks.reduce((sum, s) => sum + (s.avg_price != null ? s.avg_price * s.quantity : 0), 0);
+  const stockCostKnown = stocks.length > 0 && stocks.every((s) => s.avg_price != null);
+  const minedBtc = mining.reduce((s, m) => s + m.mined_btc, 0);
 
   const totals = useMemo(() => {
     if (!rates) return null;
-    const g = totalIn(goals.map((x) => ({ amount: x.saved_amount, currency: x.currency })), currency, rates);
+    const c = totalIn(cushions.map((x) => ({ amount: x.saved_amount, currency: x.currency })), currency, rates);
     const s = totalIn(savings, currency, rates);
-    const i = totalIn(investments, currency, rates) + convert(stockRub, "RUB", currency, rates);
-    return { g, s, i, all: g + s + i };
-  }, [rates, goals, savings, investments, stockRub, currency]);
+    const i =
+      totalIn(investments, currency, rates) +
+      convert(stockRub, "RUB", currency, rates) +
+      convert(minedBtc, "BTC", currency, rates);
+    return { c, s, i, all: c + s + i };
+  }, [rates, cushions, savings, investments, stockRub, minedBtc, currency]);
 
   const openHolding = (kind: Holding["kind"], item: Holding | null) => {
     setHoldingKind(kind);
@@ -104,51 +123,27 @@ function SavingsPage() {
     <main className="mt-5 grid grid-cols-1 gap-6">
       <TotalCard title="Всего накоплено" value={totals?.all ?? null} currency={currency} onCurrency={chooseCurrency} note={note}>
         <div className="grid grid-cols-3 gap-2">
-          <TotalPill label="Копилки" value={totals ? formatMoney(totals.g, currency) : "…"} />
+          <TotalPill label="Подушка" value={totals ? formatMoney(totals.c, currency) : "…"} />
           <TotalPill label="Сбережения" value={totals ? formatMoney(totals.s, currency) : "…"} />
           <TotalPill label="Инвестиции" value={totals ? formatMoney(totals.i, currency) : "…"} />
         </div>
       </TotalCard>
 
-      <Section title="Копилки" onAdd={goalEditor.openNew}>
-        {goals.length === 0 ? (
-          <EmptyHint text="Копите на отпуск, телефон или подушку безопасности — заведите первую копилку." />
+      <Section title="Подушка безопасности" onAdd={cushions.length === 0 ? goalEditor.openNew : undefined}>
+        {cushions.length === 0 ? (
+          <EmptyHint
+            text="Запас на 3–6 месяцев жизни на случай непредвиденного. Задайте сумму — и отслеживайте, сколько уже отложено."
+            action={
+              <Button size="sm" onClick={goalEditor.openNew}>
+                <Plus /> Начать копить
+              </Button>
+            }
+          />
         ) : (
           <div className="grid gap-3">
-            {goals.map((g) => {
-              const p = goalProgress(g.saved_amount, g.target_amount);
-              return (
-                <div key={g.id} className="rounded-3xl border bg-card p-4 shadow-card">
-                  <button type="button" className="flex w-full items-start gap-3 text-left" onClick={() => goalEditor.openEdit(g)}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground">
-                      <PiggyBank className="size-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{g.name}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {formatMoney(g.saved_amount, g.currency)} из {formatMoney(g.target_amount, g.currency)}
-                      </span>
-                    </span>
-                    <span className="font-display text-lg font-semibold">{Math.round(p * 100)}%</span>
-                  </button>
-                  <div className="mt-3 h-2.5 rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-income transition-all" style={{ width: `${Math.max(p * 100, 2)}%` }} />
-                  </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">
-                      {p >= 1
-                        ? "Цель достигнута 🎉"
-                        : g.deadline
-                          ? `до ${format(parseISO(g.deadline), "d MMMM yyyy", { locale: ru })}`
-                          : `осталось ${formatMoney(g.target_amount - g.saved_amount, g.currency)}`}
-                    </span>
-                    <Button size="sm" variant="secondary" onClick={() => setTopUp(g)}>
-                      <Plus /> Пополнить
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
+            {cushions.map((g) => (
+              <GoalCard key={g.id} goal={g} onEdit={() => goalEditor.openEdit(g)} onTopUp={() => setTopUp(g)} />
+            ))}
           </div>
         )}
       </Section>
@@ -178,7 +173,7 @@ function SavingsPage() {
 
       <Section title="Инвестиции" onAdd={() => openHolding("investment", null)}>
         {investments.length === 0 ? (
-          <EmptyHint text="Крипта, облигации, металлы — всё, что может расти в цене." />
+          <EmptyHint text="Облигации, металлы, вклады в бизнес — всё, что может расти в цене." />
         ) : (
           <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
             {investments.map((h) => {
@@ -204,13 +199,65 @@ function SavingsPage() {
             })}
           </ul>
         )}
-      </Section>
 
-      <Section title="Акции Мосбиржи" onAdd={stockEditor.openNew}>
+        <SubHead icon={Pickaxe} title="Майнинг биткоина" onAdd={miningEditor.openNew} addLabel="Добавить майнинг" />
+        {mining.length === 0 ? (
+          <EmptyHint text="Запишите, сколько вложено в оборудование в долларах, и добавляйте добытые биткоины — посчитаю, сколько они стоят сейчас." />
+        ) : (
+          <div className="grid gap-3">
+            {mining.map((m) => {
+              const st = rates ? miningStats(m.invested_usd, m.mined_btc, rates) : null;
+              return (
+                <div key={m.id} className="rounded-3xl border bg-card p-4 shadow-card">
+                  <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => miningEditor.openEdit(m)}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground">
+                      <Bitcoin className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{m.name}</span>
+                      {st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
+                    </span>
+                  </button>
+                  <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Вложено</dt>
+                      <dd className="truncate text-sm font-semibold">{formatMoney(m.invested_usd, "USD")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Добыто</dt>
+                      <dd className="truncate text-sm font-semibold">{formatMoney(m.mined_btc, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Стоит сейчас</dt>
+                      <dd className="truncate text-sm font-semibold">{st ? formatMoney(st.valueUsd, "USD") : "…"}</dd>
+                    </div>
+                  </dl>
+                  <Button size="sm" variant="secondary" className="mt-3 w-full" onClick={() => setMineAdd(m)}>
+                    <Pickaxe /> Записать добычу
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <SubHead icon={CandlestickChart} title="Акции Мосбиржи" onAdd={stockEditor.openNew} addLabel="Добавить акции" />
         {stocks.length === 0 ? (
           <EmptyHint text="Добавьте акции по тикеру — цены будут обновляться с Московской биржи." />
         ) : (
           <>
+            <div className="mb-2 flex items-end justify-between rounded-3xl bg-secondary px-4 py-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Все акции сейчас</p>
+                <p className="font-display text-xl font-semibold">{quotesLoading ? "…" : formatMoney(Math.round(stockRub * 100) / 100, "RUB")}</p>
+                {stockCostKnown && !quotesLoading && stockCost > 0 && (
+                  <Change profit={formatMoney(Math.abs(Math.round((stockRub - stockCost) * 100) / 100), "RUB")} pct={(stockRub - stockCost) / stockCost} />
+                )}
+              </div>
+              {rates && currency !== "RUB" && !quotesLoading && (
+                <p className="text-right text-sm text-muted-foreground">≈ {formatMoney(convert(stockRub, "RUB", currency, rates), currency)}</p>
+              )}
+            </div>
             <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
               {stocks.map((s) => {
                 const q = quotes[s.ticker];
@@ -233,9 +280,7 @@ function SavingsPage() {
                       <span className="text-right">
                         <span className="block font-semibold">{value != null ? formatMoney(value, "RUB") : "—"}</span>
                         {value != null && rates && currency !== "RUB" && (
-                          <span className="block text-xs text-muted-foreground">
-                            ≈ {formatMoney(convert(value, "RUB", currency, rates), currency)}
-                          </span>
+                          <span className="block text-xs text-muted-foreground">≈ {formatMoney(convert(value, "RUB", currency, rates), currency)}</span>
                         )}
                       </span>
                     </button>
@@ -251,16 +296,12 @@ function SavingsPage() {
         )}
       </Section>
 
-      <GoalForm open={goalEditor.open} onOpenChange={goalEditor.setOpen} editing={goalEditor.editing} defaultCurrency={currency} />
+      <GoalForm open={goalEditor.open} onOpenChange={goalEditor.setOpen} editing={goalEditor.editing} defaultCurrency={currency} kind="cushion" />
       <GoalTopUp goal={topUp} onOpenChange={(o) => !o && setTopUp(null)} />
-      <HoldingForm
-        open={holdingEditor.open}
-        onOpenChange={holdingEditor.setOpen}
-        kind={holdingKind}
-        editing={holdingEditor.editing}
-        defaultCurrency={currency}
-      />
+      <HoldingForm open={holdingEditor.open} onOpenChange={holdingEditor.setOpen} kind={holdingKind} editing={holdingEditor.editing} defaultCurrency={currency} />
       <StockForm open={stockEditor.open} onOpenChange={stockEditor.setOpen} editing={stockEditor.editing} />
+      <MiningForm open={miningEditor.open} onOpenChange={miningEditor.setOpen} editing={miningEditor.editing} />
+      <MiningAdd item={mineAdd} onOpenChange={(o) => !o && setMineAdd(null)} />
     </main>
   );
 }

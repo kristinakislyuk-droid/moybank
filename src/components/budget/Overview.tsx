@@ -1,18 +1,19 @@
 import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 
-import { categoryIcon } from "@/lib/categories";
+import { useCategories } from "@/hooks/use-categories";
 import { formatMoney, type CategoryTotal, type Currency, type Txn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export function CategoryBreakdown({ items, currency }: { items: CategoryTotal[]; currency: Currency }) {
+  const { iconFor } = useCategories();
   if (items.length === 0) return null;
   return (
     <section className="rounded-3xl border bg-card p-5 shadow-card animate-rise [animation-delay:80ms]">
       <h2 className="font-display text-base font-semibold">Куда уходят деньги</h2>
       <ul className="mt-4 grid gap-3.5">
         {items.map((c) => {
-          const Icon = categoryIcon(c.category);
+          const Icon = iconFor(c.category);
           return (
             <li key={c.category}>
               <div className="flex items-center gap-3 text-sm">
@@ -42,6 +43,7 @@ function dayLabel(iso: string) {
 }
 
 export function TransactionList({ txns, onEdit }: { txns: Txn[]; onEdit: (t: Txn) => void }) {
+  const { iconFor } = useCategories();
   const groups = new Map<string, Txn[]>();
   for (const t of txns) groups.set(t.occurred_on, [...(groups.get(t.occurred_on) ?? []), t]);
 
@@ -56,7 +58,7 @@ export function TransactionList({ txns, onEdit }: { txns: Txn[]; onEdit: (t: Txn
             </p>
             <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
               {items.map((t) => {
-                const Icon = categoryIcon(t.category);
+                const Icon = iconFor(t.category);
                 const income = t.kind === "income";
                 return (
                   <li key={t.id} className="border-b last:border-b-0">
