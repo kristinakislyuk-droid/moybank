@@ -9,7 +9,7 @@ export function Section({
   children,
 }: {
   title: string;
-  onAdd?: () => void;
+  onAdd?: (() => void) | undefined;
   addLabel?: string;
   children: ReactNode;
 }) {

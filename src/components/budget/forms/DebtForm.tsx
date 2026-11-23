@@ -4,7 +4,7 @@ import { FormDrawer, Segmented } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { removeRow, saveDebt, type Debt, type DebtDirection } from "@/lib/data";
-import { parseAmount, type Currency } from "@/lib/finance";
+import { debtTotal, formatMoney, parseAmount, type Currency } from "@/lib/finance";
 import { amountText, FormError, useFormMutation } from "./mutations";
 
 interface Props {
@@ -22,6 +22,7 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
   const [currency, setCurrency] = useState<Currency>(defaultCurrency);
   const [due, setDue] = useState("");
   const [note, setNote] = useState("");
+  const [pct, setPct] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -31,6 +32,7 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
     setCurrency(editing?.currency ?? defaultCurrency);
     setDue(editing?.due_date ?? "");
     setNote(editing?.note ?? "");
+    setPct(editing?.interest_pct != null ? String(editing.interest_pct).replace(".", ",") : "");
   }, [open, editing, defaultDirection, defaultCurrency]);
 
   const close = () => onOpenChange(false);
@@ -40,8 +42,14 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
       if (!person.trim()) throw new FormError("Укажите, кто");
       const a = parseAmount(amount, currency);
       if (a == null) throw new FormError("Введите сумму больше нуля");
+      let interest: number | null = null;
+      if (pct.trim()) {
+        interest = Number(pct.replace(",", ".").replace(/\s/g, ""));
+        if (!Number.isFinite(interest) || interest < 0 || interest > 1000) throw new FormError("Проверьте проценты");
+        if (interest === 0) interest = null;
+      }
       await saveDebt(
-        { direction, person: person.trim(), amount: a, currency, due_date: due || null, note: note.trim() || null },
+        { direction, person: person.trim(), amount: a, currency, due_date: due || null, note: note.trim() || null, interest_pct: interest },
         editing?.id,
       );
     },
@@ -73,6 +81,32 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
         <Input id="d-person" className="h-12 rounded-xl bg-card" placeholder="Саша" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={60} />
       </div>
       <AmountField id="d-amount" label="Сумма" value={amount} onChange={setAmount} currency={currency} onCurrency={setCurrency} />
+      <div className="grid min-w-0 grid-cols-1 gap-2">
+        <Label htmlFor="d-pct">Под какой процент</Label>
+        <div className="flex items-center gap-2 rounded-xl border bg-card px-3">
+          <input
+            id="d-pct"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Без процентов"
+            className="h-12 w-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/60"
+            value={pct}
+            onChange={(e) => setPct(e.target.value.replace(/[^\d.,]/g, ""))}
+          />
+          <span className="text-muted-foreground">%</span>
+        </div>
+        {(() => {
+          const a = parseAmount(amount, currency);
+          const p = Number(pct.replace(",", "."));
+          if (a == null || !pct.trim() || !Number.isFinite(p) || p <= 0) return null;
+          return (
+            <p className="text-sm">
+              Вернуть всего: <span className="font-semibold">{formatMoney(debtTotal(a, p), currency)}</span>
+              <span className="text-muted-foreground"> (проценты {formatMoney(debtTotal(a, p) - a, currency)})</span>
+            </p>
+          );
+        })()}
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid min-w-0 grid-cols-1 gap-2">
           <Label htmlFor="d-due">Вернуть до</Label>

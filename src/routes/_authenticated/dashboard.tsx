@@ -2,15 +2,21 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FabSlot } from "@/components/budget/AppNav";
+import { ExportDrawer } from "@/components/budget/ExportDrawer";
+import { MonthPlan } from "@/components/budget/MonthPlan";
 import { CategoryBreakdown, TransactionList } from "@/components/budget/Overview";
+import { RecurringForm, RecurringRow } from "@/components/budget/Recurring";
+import { EmptyHint, Section } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { TransactionDrawer } from "@/components/budget/TransactionDrawer";
 import { Button } from "@/components/ui/button";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
+import { useEditor } from "@/hooks/use-editor";
+import { marksQuery, recurringQuery, type RecurringItem } from "@/lib/data";
 import {
   byCategory,
   currentMonth,
@@ -53,6 +59,11 @@ function Dashboard() {
   const [currency, chooseCurrency] = useDisplayCurrency();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<Txn | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const { data: recurring = [] } = useQuery(recurringQuery);
+  const { data: marks = [] } = useQuery(marksQuery(month));
+  const incomeItems = recurring.filter((r) => r.kind === "income");
+  const recurringEditor = useEditor<RecurringItem>();
 
   const rates = ratesResult?.rates ?? null;
   const summary = useMemo(() => (rates ? summarize(txns, currency, rates) : null), [txns, currency, rates]);
@@ -114,6 +125,32 @@ function Dashboard() {
           </div>
         </TotalCard>
 
+        <Button variant="outline" className="-mt-2" onClick={() => setExportOpen(true)}>
+          <FileDown /> Скачать отчёт
+        </Button>
+
+        <MonthPlan month={month} currency={currency} rates={rates} />
+
+        <Section title="Планируемые доходы" onAdd={recurringEditor.openNew}>
+          {incomeItems.length === 0 ? (
+            <EmptyHint text="Добавьте регулярные поступления — отмечайте, пришли они или нет." />
+          ) : (
+            <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
+              {incomeItems.map((it) => (
+                <RecurringRow
+                  key={it.id}
+                  item={it}
+                  month={month}
+                  monthLabel={monthTitle}
+                  mark={marks.find((m) => m.item_id === it.id)}
+                  onEdit={() => recurringEditor.openEdit(it)}
+                />
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 px-1 text-[11px] text-muted-foreground">✓ — выплачено, запишется в доходы. ✕ — не выплачено, запишется в долги «Мне должны».</p>
+        </Section>
+
         {txns.length === 0 ? (
           <section className="rounded-3xl border border-dashed bg-card/60 px-6 py-10 text-center animate-rise">
             <p className="font-display text-lg font-semibold">Пока пусто</p>
@@ -143,6 +180,9 @@ function Dashboard() {
           <Plus className="!size-5" /> Добавить
         </Button>
       </FabSlot>
+
+      <ExportDrawer open={exportOpen} onOpenChange={setExportOpen} month={month} currency={currency} rates={rates} />
+      <RecurringForm open={recurringEditor.open} onOpenChange={recurringEditor.setOpen} editing={recurringEditor.editing} kind="income" />
 
       <TransactionDrawer
         open={drawerOpen}

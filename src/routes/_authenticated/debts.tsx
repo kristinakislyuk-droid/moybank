@@ -16,7 +16,7 @@ import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
 import { useRates } from "@/hooks/use-rates";
 import { debtsQuery, setDebtSettled, type Debt, type DebtDirection } from "@/lib/data";
-import { formatMoney, totalIn } from "@/lib/finance";
+import { debtTotal, formatMoney, totalIn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/debts")({
@@ -55,8 +55,9 @@ function DebtsPage() {
   const open = debts.filter((d) => !d.is_settled);
   const totals = useMemo(() => {
     if (!rates) return null;
-    const toMe = totalIn(open.filter((d) => d.direction === "owed_to_me"), currency, rates);
-    const iOwe = totalIn(open.filter((d) => d.direction === "i_owe"), currency, rates);
+    const withInterest = (d: Debt) => ({ amount: debtTotal(d.amount, d.interest_pct), currency: d.currency });
+    const toMe = totalIn(open.filter((d) => d.direction === "owed_to_me").map(withInterest), currency, rates);
+    const iOwe = totalIn(open.filter((d) => d.direction === "i_owe").map(withInterest), currency, rates);
     return { toMe, iOwe, net: toMe - iOwe };
   }, [rates, open, currency]);
 
@@ -77,13 +78,20 @@ function DebtsPage() {
             {d.note ? ` · ${d.note}` : ""}
           </span>
         </button>
-        <span
-          className={cn(
-            "font-semibold",
-            d.is_settled ? "text-muted-foreground" : d.direction === "owed_to_me" ? "text-income" : "text-expense",
+        <span className="text-right">
+          <span
+            className={cn(
+              "block font-semibold",
+              d.is_settled ? "text-muted-foreground" : d.direction === "owed_to_me" ? "text-income" : "text-expense",
+            )}
+          >
+            {formatMoney(debtTotal(d.amount, d.interest_pct), d.currency)}
+          </span>
+          {d.interest_pct != null && d.interest_pct > 0 && (
+            <span className="block text-[11px] text-muted-foreground">
+              {formatMoney(d.amount, d.currency)} + {String(d.interest_pct).replace(".", ",")}%
+            </span>
           )}
-        >
-          {formatMoney(d.amount, d.currency)}
         </span>
         <Button
           variant="outline"

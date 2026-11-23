@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { HandCoins, LayoutGrid, PiggyBank, Sparkles } from "lucide-react";
+import { Baby, HandCoins, LayoutGrid, PiggyBank, Sparkles } from "lucide-react";
 
 const TABS = [
   { to: "/dashboard", label: "Обзор", icon: LayoutGrid },
   { to: "/savings", label: "Накопления", icon: PiggyBank },
   { to: "/wishes", label: "Желания", icon: Sparkles },
   { to: "/debts", label: "Долги", icon: HandCoins },
+  { to: "/kid", label: "Мишка", icon: Baby },
 ] as const;
 
 export function AppNav() {
@@ -14,7 +15,7 @@ export function AppNav() {
       aria-label="Разделы"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <ul className="mx-auto grid h-16 max-w-xl grid-cols-4">
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5">
         {TABS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <Link
@@ -26,7 +27,7 @@ export function AppNav() {
                 <>
                   <span
                     className={
-                      "grid h-7 w-12 place-items-center rounded-full transition-colors " +
+                      "grid h-7 w-11 place-items-center rounded-full transition-colors " +
                       (isActive ? "bg-accent text-accent-foreground" : "")
                     }
                   >

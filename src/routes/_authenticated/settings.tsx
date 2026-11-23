@@ -66,7 +66,7 @@ function SettingsPage() {
     setCurrent("");
     setPassword("");
     setRepeat("");
-    toast.success("Пароль сохранён — теперь можно входить по email и паролю");
+    toast.success("Пароль сохранён — теперь для входа нужен только он");
   }
 
   async function signOut() {
@@ -87,7 +87,7 @@ function SettingsPage() {
           </span>
           <div className="min-w-0">
             <h2 className="font-semibold">{hasPassword ? "Сменить пароль" : "Установить пароль"}</h2>
-            <p className="truncate text-sm text-muted-foreground">Вход: {user.email}</p>
+            <p className="text-sm text-muted-foreground">Для входа на сайт нужен только этот пароль</p>
           </div>
         </div>
 
