@@ -100,6 +100,7 @@ function SavingsPage() {
   const stockRub = stocks.reduce((sum, s) => sum + (positionValue(s.quantity, quotes[s.ticker]?.price ?? null) ?? 0), 0);
   const stockCost = stocks.reduce((sum, s) => sum + (s.avg_price != null ? s.avg_price * s.quantity : 0), 0);
   const stockCostKnown = stocks.length > 0 && stocks.every((s) => s.avg_price != null);
+  const allPriced = stocks.length > 0 && stocks.every((s) => quotes[s.ticker]?.price != null);
   const minedBtc = mining.reduce((s, m) => s + m.mined_btc, 0);
 
   const totals = useMemo(() => {
@@ -249,12 +250,12 @@ function SavingsPage() {
             <div className="mb-2 flex items-end justify-between rounded-3xl bg-secondary px-4 py-3">
               <div>
                 <p className="text-xs text-muted-foreground">Все акции сейчас</p>
-                <p className="font-display text-xl font-semibold">{quotesLoading ? "…" : formatMoney(Math.round(stockRub * 100) / 100, "RUB")}</p>
-                {stockCostKnown && !quotesLoading && stockCost > 0 && (
+                <p className="font-display text-xl font-semibold">{quotesLoading ? "…" : allPriced ? formatMoney(Math.round(stockRub * 100) / 100, "RUB") : "нет цен"}</p>
+                {stockCostKnown && allPriced && stockCost > 0 && (
                   <Change profit={formatMoney(Math.abs(Math.round((stockRub - stockCost) * 100) / 100), "RUB")} pct={(stockRub - stockCost) / stockCost} />
                 )}
               </div>
-              {rates && currency !== "RUB" && !quotesLoading && (
+              {rates && currency !== "RUB" && allPriced && (
                 <p className="text-right text-sm text-muted-foreground">≈ {formatMoney(convert(stockRub, "RUB", currency, rates), currency)}</p>
               )}
             </div>

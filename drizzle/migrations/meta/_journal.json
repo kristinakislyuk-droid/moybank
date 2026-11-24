@@ -36,6 +36,13 @@
       "when": 1795231513839,
       "tag": "0004_bank_v3_features",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795502142411,
+      "tag": "0005_coin_jar_without_target",
+      "breakpoints": true
     }
   ]
 }
