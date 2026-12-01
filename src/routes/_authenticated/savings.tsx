@@ -80,7 +80,12 @@ function SavingsPage() {
   const { data: holdings } = useSuspenseQuery(holdingsQuery);
   const { data: stocks } = useSuspenseQuery(stocksQuery);
   const { data: mining } = useSuspenseQuery(miningQuery);
-  const { data: quotesResult, isLoading: quotesLoading } = useQuery(quotesQuery(stocks.map((s) => s.ticker)));
+  const {
+    data: quotesResult,
+    isLoading: quotesLoading,
+    isError: quotesError,
+    dataUpdatedAt: quotesUpdatedAt,
+  } = useQuery(quotesQuery(stocks.map((s) => s.ticker)));
   const { rates, note } = useRates();
   const [currency, chooseCurrency] = useDisplayCurrency();
 
@@ -289,9 +294,13 @@ function SavingsPage() {
                 );
               })}
             </ul>
-            <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
-              <CandlestickChart className="size-3.5" />
-              {quotesResult?.error ?? "Цены Мосбиржи, обновляются раз в минуту"}
+            <p className="mt-2 flex items-start gap-1.5 px-1 text-[11px] text-muted-foreground">
+              <CandlestickChart className="mt-px size-3.5 shrink-0" />
+              {quotesError
+                ? quotesResult
+                  ? "Не удалось обновить — показаны последние доступные цены"
+                  : "Мосбиржа временно недоступна · повторяю автоматически"
+                : `Цены Мосбиржи · обновлено ${new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(quotesUpdatedAt)} · каждые 15 секунд`}
             </p>
           </>
         )}

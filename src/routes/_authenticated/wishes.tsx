@@ -8,6 +8,7 @@ import { FabSlot } from "@/components/budget/AppNav";
 import { CoinJarCard, GoalCard } from "@/components/budget/Goals";
 import { EmptyHint, Section } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
+import { TransferDrawer } from "@/components/budget/TransferDrawer";
 import { GoalForm, GoalTopUp } from "@/components/budget/forms/GoalForm";
 import { PRIORITY_LABELS, WishForm } from "@/components/budget/forms/WishForm";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,8 @@ function WishesPage() {
   const goalEditor = useEditor<Goal>();
   const [goalKind, setGoalKind] = useState<GoalKind>("goal");
   const [topUp, setTopUp] = useState<Goal | null>(null);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferSource, setTransferSource] = useState<string>();
   const [showDone, setShowDone] = useState(false);
   const qc = useQueryClient();
 
@@ -198,7 +201,15 @@ function WishesPage() {
         ) : (
           <div className="grid gap-3">
             {jars.map((g) => (
-              <CoinJarCard key={g.id} goal={g} onEdit={() => goalEditor.openEdit(g)} />
+              <CoinJarCard
+                key={g.id}
+                goal={g}
+                onEdit={() => goalEditor.openEdit(g)}
+                onTransfer={() => {
+                  setTransferSource(`goal:${g.id}`);
+                  setTransferOpen(true);
+                }}
+              />
             ))}
           </div>
         )}
@@ -213,6 +224,7 @@ function WishesPage() {
       <WishForm open={editor.open} onOpenChange={editor.setOpen} editing={editor.editing} defaultCurrency={currency} />
       <GoalForm open={goalEditor.open} onOpenChange={goalEditor.setOpen} editing={goalEditor.editing} defaultCurrency={currency} kind={goalKind} />
       <GoalTopUp goal={topUp} onOpenChange={(o) => !o && setTopUp(null)} />
+      <TransferDrawer open={transferOpen} onOpenChange={setTransferOpen} initialSource={transferSource} />
     </main>
   );
 }

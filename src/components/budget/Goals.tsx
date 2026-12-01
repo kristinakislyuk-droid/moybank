@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
-import { Coins, PiggyBank, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRightLeft, Coins, PiggyBank, Plus, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export function GoalCard({ goal: g, onEdit, onTopUp }: { goal: Goal; onEdit: () 
 }
 
 /** Coin jar: one tap adds a 1 or 2 ruble coin. */
-export function CoinJarCard({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
+export function CoinJarCard({ goal: g, onEdit, onTransfer }: { goal: Goal; onEdit: () => void; onTransfer: () => void }) {
   const qc = useQueryClient();
   const add = useMutation({
     mutationFn: (coin: number) => setGoalSaved(g.id, addCoin(g.saved_amount, coin)),
@@ -90,6 +90,9 @@ export function CoinJarCard({ goal: g, onEdit }: { goal: Goal; onEdit: () => voi
             +{coin} {g.currency === "BYN" ? "Br" : g.currency}
           </Button>
         ))}
+        <Button variant="outline" className="col-span-2" onClick={onTransfer}>
+          <ArrowRightLeft /> Перевести или потратить
+        </Button>
       </div>
     </div>
   );

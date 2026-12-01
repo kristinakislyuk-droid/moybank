@@ -12,6 +12,7 @@ interface Props {
   onSubmit: () => void;
   saving?: boolean | undefined;
   submitLabel?: string | undefined;
+  submitDisabled?: boolean | undefined;
   onDelete?: (() => void) | undefined;
   deleting?: boolean | undefined;
 }
@@ -24,6 +25,7 @@ export function FormDrawer({
   onSubmit,
   saving,
   submitLabel = "Сохранить",
+  submitDisabled,
   onDelete,
   deleting,
 }: Props) {
@@ -54,7 +56,7 @@ export function FormDrawer({
                 <Trash2 />
               </Button>
             )}
-            <Button type="submit" size="lg" className="flex-1" disabled={saving}>
+            <Button type="submit" size="lg" className="flex-1" disabled={saving || submitDisabled}>
               {saving ? "Сохраняю…" : submitLabel}
             </Button>
           </div>

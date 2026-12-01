@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { isCurrency, type Currency, type TxnKind } from "./finance";
+import { MOEX_REFRESH_MS } from "./moex";
 import { getMoexQuotes } from "./moex.functions";
 
 const cur = (c: string): Currency => (isCurrency(c) ? c : "BYN");
@@ -203,14 +204,48 @@ export function quotesQuery(tickers: string[]) {
   const list = [...new Set(tickers)].sort();
   return queryOptions({
     queryKey: ["quotes", list.join(",")],
-    queryFn: () => getMoexQuotes({ data: { tickers: list } }),
-    staleTime: 60 * 1000,
-    refetchInterval: 60 * 1000,
+    queryFn: async () => {
+      const result = await getMoexQuotes({ data: { tickers: list } });
+      if (result.error) throw new Error(result.error);
+      return result;
+    },
+    staleTime: 10 * 1000,
+    refetchInterval: MOEX_REFRESH_MS,
+    retry: 1,
   });
 }
 
 export const saveStock = (v: TablesInsert<"stocks">, id?: string) =>
   check(id ? supabase.from("stocks").update(v).eq("id", id) : supabase.from("stocks").insert(v));
+
+/* ---------- Money transfers ---------- */
+
+export interface TransferInput {
+  sourceKind: "goal" | "holding";
+  sourceId: string;
+  destinationKind: "goal" | "holding" | "kid" | "expense";
+  destinationId?: string;
+  amount: number;
+  category: string;
+  note: string;
+  occurredOn: string;
+}
+
+/** Atomically moves money between liquid sections or records the linked expense / child-capital entry. */
+export function transferMoney(value: TransferInput) {
+  return check(
+    supabase.rpc("transfer_money", {
+      p_source_kind: value.sourceKind,
+      p_source_id: value.sourceId,
+      p_destination_kind: value.destinationKind,
+      p_destination_id: value.destinationId ?? "00000000-0000-0000-0000-000000000000",
+      p_amount: value.amount,
+      p_category: value.category,
+      p_note: value.note,
+      p_occurred_on: value.occurredOn,
+    }),
+  );
+}
 
 /* ---------- Wish photos ---------- */
 

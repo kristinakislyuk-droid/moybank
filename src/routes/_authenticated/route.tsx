@@ -1,8 +1,10 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { Settings } from "lucide-react";
+import { ArrowRightLeft, Settings } from "lucide-react";
+import { useState } from "react";
 
 import { AppNav } from "@/components/budget/AppNav";
 import { BrandMark } from "@/components/budget/BrandMark";
+import { TransferDrawer } from "@/components/budget/TransferDrawer";
 import { supabase } from "@/integrations/supabase/client";
 
 // The session lives in browser storage, so the gate runs only in the browser.
@@ -19,20 +21,33 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AppLayout() {
+  const [transferOpen, setTransferOpen] = useState(false);
   return (
     <div className="mx-auto min-h-screen w-full max-w-xl px-4 pb-44 pt-5">
       <header className="flex items-center justify-between">
         <BrandMark to="/dashboard" />
-        <Link
-          to="/settings"
-          aria-label="Настройки"
-          className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary data-[status=active]:bg-secondary data-[status=active]:text-foreground"
-        >
-          <Settings className="size-5" />
-        </Link>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Перевести деньги"
+            title="Перевести деньги"
+            onClick={() => setTransferOpen(true)}
+            className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowRightLeft className="size-5" />
+          </button>
+          <Link
+            to="/settings"
+            aria-label="Настройки"
+            className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary data-[status=active]:bg-secondary data-[status=active]:text-foreground"
+          >
+            <Settings className="size-5" />
+          </Link>
+        </div>
       </header>
       <Outlet />
       <AppNav />
+      <TransferDrawer open={transferOpen} onOpenChange={setTransferOpen} />
     </div>
   );
 }

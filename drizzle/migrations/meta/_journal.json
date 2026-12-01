@@ -43,6 +43,13 @@
       "when": 1795502142411,
       "tag": "0005_coin_jar_without_target",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796113252262,
+      "tag": "0006_add_money_transfers",
+      "breakpoints": true
     }
   ]
 }
