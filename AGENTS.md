@@ -42,3 +42,6 @@ use the editor.
 - `savings_goals.kind` separates piggy banks (goal, shown in Желания), the safety cushion (cushion, Накопления) and the coin jar (coins, Желания; target may be 0).
 - Receipt recognition is the authenticated `scanReceipt` server function using the Lovable AI Gateway SDK with an image resized in the browser; Excel reports are built in the browser with a dynamically imported exceljs.
 - Wish photos live in the private `wish-photos` bucket under `<user_id>/…` and are shown through signed URLs.
+- Parse MOEX responses in the browser-safe `src/lib/moex.ts`; keep fetching in `getMoexQuotes` and retain query data on refresh failures so temporary outages do not erase valuations.
+- Money transfers call `public.transfer_money` through the browser client as the signed-in user; row locking and one database transaction keep the debit and destination credit atomic under RLS.
+- Transfer account selection lives in `src/lib/transfer.ts` and the shared drawer is available from the authenticated header; monetary validation stays in `finance.ts` to keep money rules testable.

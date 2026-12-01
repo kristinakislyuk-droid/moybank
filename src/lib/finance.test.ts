@@ -7,6 +7,7 @@ import {
   positionValue,
   monthRange,
   parseAmount,
+  parseTransferAmount,
   shiftMonth,
   summarize,
   totalIn,
@@ -99,6 +100,10 @@ describe("bitcoin", () => {
 });
 
 describe("savings", () => {
+  it("rejects a transfer larger than the source balance", () => {
+    expect(parseTransferAmount("12,01", "BYN", 12)).toBeNull();
+    expect(parseTransferAmount("12", "BYN", 12)).toBe(12);
+  });
   it("adds savings in different currencies into one total", () => {
     expect(
       totalIn(

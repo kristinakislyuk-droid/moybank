@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTransferAmount, transferAccounts, transferDestinations } from "./transfer";
+import { transferAccounts, transferDestinations } from "./transfer";
 
 const goals = [
   { id: "coins", name: "Банка", saved_amount: 12, currency: "BYN" as const, kind: "coins" },
@@ -20,12 +20,9 @@ describe("money transfers", () => {
 
   it("does not allow transferring to the same place or another currency", () => {
     const accounts = transferAccounts(goals, holdings);
-    const source = accounts[0]!;
+    const source = accounts[0];
+    if (!source) throw new Error("Expected a coin jar source");
     expect(transferDestinations(accounts, source).map((account) => account.id)).toEqual(["trip", "bank"]);
   });
 
-  it("rejects a transfer larger than the source balance", () => {
-    expect(parseTransferAmount("12,01", "BYN", 12)).toBeNull();
-    expect(parseTransferAmount("12", "BYN", 12)).toBe(12);
-  });
 });

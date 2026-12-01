@@ -1,4 +1,4 @@
-import { parseAmount, type Currency } from "./finance";
+import type { Currency } from "./finance";
 
 export type TransferAccountKind = "goal" | "holding";
 
@@ -58,7 +58,3 @@ export function transferDestinations(accounts: TransferAccount[], source: Transf
   return accounts.filter((account) => account.key !== source.key && account.currency === source.currency);
 }
 
-export function parseTransferAmount(input: string, currency: Currency, balance: number): number | null {
-  const amount = parseAmount(input, currency);
-  return amount != null && amount <= balance ? amount : null;
-}

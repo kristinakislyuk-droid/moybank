@@ -9,8 +9,8 @@ import { FormDrawer } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { goalsQuery, holdingsQuery, transferMoney } from "@/lib/data";
-import { formatMoney } from "@/lib/finance";
-import { parseTransferAmount, transferAccounts, transferDestinations } from "@/lib/transfer";
+import { formatMoney, parseTransferAmount } from "@/lib/finance";
+import { transferAccounts, transferDestinations } from "@/lib/transfer";
 
 function todayIso() {
   const date = new Date();
@@ -51,7 +51,8 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
     if (!open || sourceKey || accounts.length === 0) return;
     const initial = accounts.find((account) => account.key === initialSource);
     const coins = accounts.find((account) => account.section === "Монетки");
-    setSourceKey((initial ?? coins ?? accounts[0])!.key);
+    const selected = initial ?? coins ?? accounts[0];
+    if (selected) setSourceKey(selected.key);
   }, [open, sourceKey, accounts, initialSource]);
 
   const source = accounts.find((account) => account.key === sourceKey);

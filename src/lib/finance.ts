@@ -131,6 +131,12 @@ export function parseAmount(input: string, currency: Currency): number | null {
   return rounded > 0 ? rounded : null;
 }
 
+/** Transfer amount must fit the available balance and the currency precision. */
+export function parseTransferAmount(input: string, currency: Currency, balance: number): number | null {
+  const amount = parseAmount(input, currency);
+  return amount != null && amount <= balance ? amount : null;
+}
+
 /** Sum of amounts in mixed currencies, converted into one. */
 export function totalIn(
   items: { amount: number; currency: Currency }[],
