@@ -11,6 +11,7 @@ import { Segmented } from "@/components/budget/FormDrawer";
 import { EmptyHint } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { DebtForm } from "@/components/budget/forms/DebtForm";
+import { DebtReturnForm } from "@/components/budget/forms/DebtReturnForm";
 import { Button } from "@/components/ui/button";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
@@ -40,11 +41,12 @@ function DebtsPage() {
   const [currency, chooseCurrency] = useDisplayCurrency();
   const [tab, setTab] = useState<DebtDirection>("owed_to_me");
   const [showClosed, setShowClosed] = useState(false);
+  const [returning, setReturning] = useState<Debt | null>(null);
   const editor = useEditor<Debt>();
   const qc = useQueryClient();
 
   const settle = useMutation({
-    mutationFn: (d: Debt) => setDebtSettled(d.id, !d.is_settled),
+    mutationFn: (d: Debt) => setDebtSettled(d.id, null),
     onSuccess: (_x, d) => {
       void qc.invalidateQueries({ queryKey: ["debts"] });
       toast.success(d.is_settled ? "Долг снова открыт" : "Долг закрыт");
@@ -77,6 +79,8 @@ function DebtsPage() {
               : "без срока"}
             {d.note ? ` · ${d.note}` : ""}
           </span>
+          {d.issued_on && <span className="block text-xs text-muted-foreground">Выдано: {format(parseISO(d.issued_on), "d MMMM yyyy", { locale: ru })}</span>}
+          {d.returned_on && <span className="block text-xs text-income">Возвращено: {format(parseISO(d.returned_on), "d MMMM yyyy", { locale: ru })}</span>}
         </button>
         <span className="text-right">
           <span
@@ -97,7 +101,7 @@ function DebtsPage() {
           variant="outline"
           size="icon"
           aria-label={d.is_settled ? "Открыть снова" : d.direction === "owed_to_me" ? "Мне вернули" : "Я вернула"}
-          onClick={() => settle.mutate(d)}
+          onClick={() => d.is_settled ? settle.mutate(d) : setReturning(d)}
         >
           {d.is_settled ? <Undo2 /> : <Check />}
         </Button>
@@ -157,6 +161,7 @@ function DebtsPage() {
         defaultDirection={tab}
         defaultCurrency={currency}
       />
+      <DebtReturnForm debt={returning} onOpenChange={(open) => { if (!open) setReturning(null); }} />
     </main>
   );
 }

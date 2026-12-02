@@ -45,3 +45,6 @@ use the editor.
 - Parse MOEX responses in the browser-safe `src/lib/moex.ts`; keep fetching in `getMoexQuotes` and retain query data on refresh failures so temporary outages do not erase valuations.
 - Money transfers call `public.transfer_money` through the browser client as the signed-in user; row locking and one database transaction keep the debit and destination credit atomic under RLS.
 - Transfer account selection lives in `src/lib/transfer.ts` and the shared drawer is available from the authenticated header; monetary validation stays in `finance.ts` to keep money rules testable.
+- Mining stores lifetime production and cumulative withdrawals separately; record changes through the user-scoped atomic `record_mining` RPC, and use `miningBalance` for current holdings and exports.
+- Debt issue and repayment dates are independent from the due date; closing a debt collects an editable repayment date, and historical unknown dates remain null.
+- Shared multiline controls and global text-wrapping utilities keep labels and financial values readable without horizontal overflow; transfer selectors use the shared Select rather than native single-line selects.

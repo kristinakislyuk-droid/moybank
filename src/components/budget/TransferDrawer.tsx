@@ -8,6 +8,7 @@ import { CategoryPicker } from "@/components/budget/CategoryPicker";
 import { FormDrawer } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { goalsQuery, holdingsQuery, transferMoney } from "@/lib/data";
 import { formatMoney, parseTransferAmount } from "@/lib/finance";
 import { transferAccounts, transferDestinations } from "@/lib/transfer";
@@ -23,7 +24,7 @@ interface Props {
   initialSource?: string | undefined;
 }
 
-const SELECT_CLASS = "h-12 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring";
+const SELECT_CLASS = "min-h-12 w-full min-w-0 rounded-xl bg-card";
 
 export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
   const qc = useQueryClient();
@@ -118,22 +119,23 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
         <>
           <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label htmlFor="transfer-source">Откуда</Label>
-            <select
-              id="transfer-source"
-              className={SELECT_CLASS}
+            <Select
               value={sourceKey}
-              onChange={(event) => {
-                setSourceKey(event.target.value);
+              onValueChange={(value) => {
+                setSourceKey(value);
                 setDestinationKey("");
                 setAmount("");
               }}
             >
+              <SelectTrigger id="transfer-source" className={SELECT_CLASS}><SelectValue placeholder="Выберите источник" /></SelectTrigger>
+              <SelectContent>
               {accounts.map((account) => (
-                <option key={account.key} value={account.key}>
+                <SelectItem key={account.key} value={account.key}>
                   {account.section} · {account.name} — {formatMoney(account.balance, account.currency)}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex justify-center text-muted-foreground" aria-hidden="true">
@@ -142,16 +144,18 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
 
           <div className="grid min-w-0 grid-cols-1 gap-2">
             <Label htmlFor="transfer-destination">Куда</Label>
-            <select id="transfer-destination" className={SELECT_CLASS} value={destinationKey} onChange={(event) => setDestinationKey(event.target.value)}>
-              <option value="">Выберите раздел</option>
+            <Select value={destinationKey} onValueChange={setDestinationKey}>
+              <SelectTrigger id="transfer-destination" className={SELECT_CLASS}><SelectValue placeholder="Выберите раздел" /></SelectTrigger>
+              <SelectContent>
               {destinations.map((account) => (
-                <option key={account.key} value={account.key}>
+                <SelectItem key={account.key} value={account.key}>
                   {account.section} · {account.name}
-                </option>
+                </SelectItem>
               ))}
-              <option value="kid">Капитал Мишки</option>
-              <option value="expense">Расход · например, коммуналка</option>
-            </select>
+              <SelectItem value="kid">Капитал Мишки</SelectItem>
+              <SelectItem value="expense">Расход · например, коммуналка</SelectItem>
+              </SelectContent>
+            </Select>
             <p className="text-xs text-muted-foreground">Между копилками и сбережениями — в одной валюте. Мишке и в расход сумма придёт в валюте источника.</p>
           </div>
 

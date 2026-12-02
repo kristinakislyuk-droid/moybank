@@ -135,7 +135,7 @@
 
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 @layer base {
@@ -169,4 +169,29 @@
 
 @utility animate-rise {
   animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Keep labels and amounts readable without horizontal scrolling. */
+@layer components {
+  :where(main, header, [role="dialog"]) { overflow-wrap: anywhere; }
+}
+@utility truncate {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+@layer utilities {
+  :where(main, [role="dialog"]) [class*="line-clamp-"] {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+  }
+  :where(main, [role="dialog"]) button:not([aria-label]) {
+    height: auto;
+    min-height: 2.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

@@ -50,6 +50,13 @@
       "when": 1796113252262,
       "tag": "0006_add_money_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796215938954,
+      "tag": "0007_mining_withdrawals_and_debt_dates",
+      "breakpoints": true
     }
   ]
 }

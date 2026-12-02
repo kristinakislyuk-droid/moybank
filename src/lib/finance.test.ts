@@ -139,9 +139,17 @@ describe("Moscow Exchange stocks", () => {
   });
 });
 
-import { addCoin, debtTotal, kidCapital, miningStats, planSummary } from "./finance";
+import { addCoin, debtTotal, kidCapital, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("withdrawn mining bitcoin is removed from the held amount without erasing production", () => {
+    expect(miningBalance(0.01, 0.004)).toBe(0.006);
+    expect(miningStats(500, miningBalance(0.01, 0.004), rates).valueUsd).toBe(360);
+  });
+  it("repayment cannot precede the date the money was borrowed", () => {
+    expect(validDebtDates("2026-12-02", "2026-12-01")).toBe(false);
+    expect(validDebtDates("2026-11-01", "2026-12-02")).toBe(true);
+  });
   it("debt of 1000 at 10% must be returned as 1100", () => {
     expect(debtTotal(1000, 10)).toBe(1100);
   });

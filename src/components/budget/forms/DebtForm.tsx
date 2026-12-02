@@ -4,7 +4,7 @@ import { FormDrawer, Segmented } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { removeRow, saveDebt, type Debt, type DebtDirection } from "@/lib/data";
-import { debtTotal, formatMoney, parseAmount, type Currency } from "@/lib/finance";
+import { debtTotal, formatMoney, parseAmount, validDebtDates, type Currency } from "@/lib/finance";
 import { amountText, FormError, useFormMutation } from "./mutations";
 
 interface Props {
@@ -23,6 +23,8 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
   const [due, setDue] = useState("");
   const [note, setNote] = useState("");
   const [pct, setPct] = useState("");
+  const [issued, setIssued] = useState("");
+  const [returned, setReturned] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -31,6 +33,8 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
     setAmount(amountText(editing?.amount));
     setCurrency(editing?.currency ?? defaultCurrency);
     setDue(editing?.due_date ?? "");
+    setIssued(editing?.issued_on ?? "");
+    setReturned(editing?.returned_on ?? "");
     setNote(editing?.note ?? "");
     setPct(editing?.interest_pct != null ? String(editing.interest_pct).replace(".", ",") : "");
   }, [open, editing, defaultDirection, defaultCurrency]);
@@ -48,15 +52,16 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
         if (!Number.isFinite(interest) || interest < 0 || interest > 1000) throw new FormError("Проверьте проценты");
         if (interest === 0) interest = null;
       }
+      if (!validDebtDates(issued, returned)) throw new FormError("Дата возврата не может быть раньше выдачи");
       await saveDebt(
-        { direction, person: person.trim(), amount: a, currency, due_date: due || null, note: note.trim() || null, interest_pct: interest },
+        { direction, person: person.trim(), amount: a, currency, due_date: due || null, note: note.trim() || null, interest_pct: interest, issued_on: issued || null, returned_on: returned || null, is_settled: Boolean(returned) || Boolean(editing?.is_settled) },
         editing?.id,
       );
     },
     editing ? "Долг обновлён" : "Долг записан",
     close,
   );
-  const del = useFormMutation("debts", () => removeRow("debts", editing!.id), "Долг удалён", close);
+  const del = useFormMutation("debts", async () => { if (editing) await removeRow("debts", editing.id); }, "Долг удалён", close);
 
   return (
     <FormDrawer
@@ -106,6 +111,16 @@ export function DebtForm({ open, onOpenChange, editing, defaultDirection, defaul
             </p>
           );
         })()}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 gap-2">
+          <Label htmlFor="d-issued">Дата выдачи</Label>
+          <Input id="d-issued" type="date" className="h-11 rounded-xl bg-card" value={issued} onChange={(e) => setIssued(e.target.value)} />
+        </div>
+        <div className="grid min-w-0 gap-2">
+          <Label htmlFor="d-returned">Дата возврата</Label>
+          <Input id="d-returned" type="date" className="h-11 rounded-xl bg-card" value={returned} onChange={(e) => setReturned(e.target.value)} />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid min-w-0 grid-cols-1 gap-2">

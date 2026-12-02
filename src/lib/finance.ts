@@ -172,6 +172,16 @@ export function debtTotal(amount: number, interestPct: number | null): number {
   return Math.round(amount * (1 + interestPct / 100) * 1e8) / 1e8;
 }
 
+/** Unknown historical dates are allowed; a repayment cannot precede the loan. */
+export function validDebtDates(issuedOn: string, returnedOn: string): boolean {
+  return !issuedOn || !returnedOn || returnedOn >= issuedOn;
+}
+
+/** Lifetime mining production is retained; only the unwithdrawn balance is held. */
+export function miningBalance(minedBtc: number, withdrawnBtc: number): number {
+  return round8(Math.max(0, minedBtc - withdrawnBtc));
+}
+
 /** Bitcoin mining: what was put in (USD), what the mined coins are worth now and the profit. */
 export function miningStats(investedUsd: number, minedBtc: number, rates: Rates) {
   const valueUsd = Math.round(convert(minedBtc, "BTC", "USD", rates) * 100) / 100;

@@ -57,6 +57,8 @@ export interface Debt {
   note: string | null;
   is_settled: boolean;
   interest_pct: number | null;
+  issued_on: string | null;
+  returned_on: string | null;
 }
 
 export const goalsQuery = queryOptions({
@@ -125,7 +127,7 @@ export const debtsQuery = queryOptions({
   queryFn: async (): Promise<Debt[]> => {
     const { data, error } = await supabase
       .from("debts")
-      .select("id, direction, person, amount, currency, due_date, note, is_settled, interest_pct")
+      .select("id, direction, person, amount, currency, due_date, note, is_settled, interest_pct, issued_on, returned_on")
       .order("is_settled")
       .order("due_date", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false });
@@ -158,8 +160,8 @@ export const setGoalSaved = (id: string, saved: number) =>
   check(supabase.from("savings_goals").update({ saved_amount: saved }).eq("id", id));
 export const setWishDone = (id: string, done: boolean) =>
   check(supabase.from("wishes").update({ is_done: done }).eq("id", id));
-export const setDebtSettled = (id: string, settled: boolean) =>
-  check(supabase.from("debts").update({ is_settled: settled }).eq("id", id));
+export const setDebtSettled = (id: string, returnedOn: string | null) =>
+  check(supabase.from("debts").update({ is_settled: returnedOn != null, returned_on: returnedOn }).eq("id", id));
 
 export type RowTable =
   | "savings_goals"
@@ -269,15 +271,16 @@ export interface Mining {
   name: string;
   invested_usd: number;
   mined_btc: number;
+  withdrawn_btc: number;
   note: string | null;
 }
 
 export const miningQuery = queryOptions({
   queryKey: ["mining"],
   queryFn: async (): Promise<Mining[]> => {
-    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, note").order("created_at");
+    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, note").order("created_at");
     if (error) throw error;
-    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc) }));
+    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc) }));
   },
 });
 
@@ -285,6 +288,8 @@ export const saveMining = (v: TablesInsert<"mining">, id?: string) =>
   check(id ? supabase.from("mining").update(v).eq("id", id) : supabase.from("mining").insert(v));
 export const setMined = (id: string, mined: number) =>
   check(supabase.from("mining").update({ mined_btc: mined }).eq("id", id));
+export const recordMining = (id: string, amount: number, kind: "add" | "withdraw") =>
+  check(supabase.rpc("record_mining", { p_id: id, p_amount: amount, p_kind: kind }));
 
 /* ---------- Custom categories ---------- */
 

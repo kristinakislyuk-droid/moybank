@@ -23,6 +23,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon?: string
@@ -51,10 +52,13 @@ export type Database = {
           id: string
           interest_pct: number | null
           is_settled: boolean
+          issued_on: string | null
           note: string | null
           person: string
+          returned_on: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -64,8 +68,10 @@ export type Database = {
           id?: string
           interest_pct?: number | null
           is_settled?: boolean
+          issued_on?: string | null
           note?: string | null
           person: string
+          returned_on?: string | null
           user_id?: string
         }
         Update: {
@@ -77,8 +83,10 @@ export type Database = {
           id?: string
           interest_pct?: number | null
           is_settled?: boolean
+          issued_on?: string | null
           note?: string | null
           person?: string
+          returned_on?: string | null
           user_id?: string
         }
         Relationships: []
@@ -95,6 +103,7 @@ export type Database = {
           note: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -131,6 +140,7 @@ export type Database = {
           usd_amount: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           converted_on?: string | null
@@ -164,7 +174,9 @@ export type Database = {
           name: string
           note: string | null
           user_id: string
+          withdrawn_btc: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -173,6 +185,7 @@ export type Database = {
           name: string
           note?: string | null
           user_id?: string
+          withdrawn_btc?: number
         }
         Update: {
           created_at?: string
@@ -182,6 +195,7 @@ export type Database = {
           name?: string
           note?: string | null
           user_id?: string
+          withdrawn_btc?: number
         }
         Relationships: []
       }
@@ -198,6 +212,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string
@@ -235,6 +250,7 @@ export type Database = {
           person: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -271,6 +287,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -319,6 +336,7 @@ export type Database = {
           target_amount: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -353,6 +371,7 @@ export type Database = {
           ticker: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avg_price?: number | null
           created_at?: string
@@ -386,6 +405,7 @@ export type Database = {
           occurred_on: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           amount_exact?: number | null
@@ -426,6 +446,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -459,6 +480,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_mining: {
+        Args: { p_amount: number; p_id: string; p_kind: string }
+        Returns: undefined
+      }
       transfer_money: {
         Args: {
           p_amount: number

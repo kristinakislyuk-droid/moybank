@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { debtsQuery, goalsQuery, holdingsQuery, kidQuery, miningQuery, stocksQuery } from "./data";
-import { byCategory, convert, debtTotal, isCurrency, summarize, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
+import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
 
 export type ExportPeriod = { from: string | null; to: string | null; label: string };
 
@@ -159,7 +159,10 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
   const GOAL_RU = { goal: "Копилка", cushion: "Подушка безопасности", coins: "Копилка монетками" } as const;
   for (const g of goals) sv.addRow({ kind: GOAL_RU[g.kind], name: g.name, amount: g.saved_amount, cur: g.currency, extra: g.target_amount || "", conv: conv(g.saved_amount, g.currency) });
   for (const h of holdings) sv.addRow({ kind: h.kind === "savings" ? "Сбережения" : "Инвестиции", name: h.name, amount: h.amount, cur: h.currency, extra: h.invested ?? "", conv: conv(h.amount, h.currency) });
-  for (const m of mining) sv.addRow({ kind: "Майнинг", name: m.name, amount: m.mined_btc, cur: "BTC", extra: `${m.invested_usd} USD`, conv: conv(m.mined_btc, "BTC") });
+  for (const m of mining) {
+    const balance = miningBalance(m.mined_btc, m.withdrawn_btc);
+    sv.addRow({ kind: "Майнинг — остаток", name: m.name, amount: balance, cur: "BTC", extra: `${m.invested_usd} USD`, conv: conv(balance, "BTC") });
+  }
   for (const st of stocks) {
     const price = quotes[st.ticker] ?? null;
     const value = price != null ? r2(price * st.quantity) : null;
@@ -176,6 +179,8 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     { header: "К возврату", key: "total", width: 14 },
     { header: "Валюта", key: "cur", width: 8 },
     { header: "Срок", key: "due", width: 12 },
+    { header: "Дата выдачи", key: "issued", width: 12 },
+    { header: "Дата возврата", key: "returned", width: 12 },
     { header: "Статус", key: "st", width: 10 },
     { header: "Заметка", key: "note", width: 26 },
   ]);
@@ -188,6 +193,8 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
       total: debtTotal(x.amount, x.interest_pct),
       cur: x.currency,
       due: x.due_date ?? "",
+      issued: x.issued_on ?? "",
+      returned: x.returned_on ?? "",
       st: x.is_settled ? "закрыт" : "открыт",
       note: x.note ?? "",
     });

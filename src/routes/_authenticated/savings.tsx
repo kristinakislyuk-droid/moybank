@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bitcoin, CandlestickChart, Landmark, Pickaxe, Plus, TrendingDown, TrendingUp } from "lucide-react";
+import { Bitcoin, CandlestickChart, Landmark, Pickaxe, Plus, TrendingDown, TrendingUp, ArrowUpRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { GoalCard } from "@/components/budget/Goals";
@@ -25,7 +25,7 @@ import {
   type Mining,
   type Stock,
 } from "@/lib/data";
-import { convert, formatMoney, investmentReturn, miningStats, positionValue, totalIn } from "@/lib/finance";
+import { convert, formatMoney, investmentReturn, miningStats, miningBalance, positionValue, totalIn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/savings")({
@@ -96,6 +96,7 @@ function SavingsPage() {
   const stockEditor = useEditor<Stock>();
   const miningEditor = useEditor<Mining>();
   const [mineAdd, setMineAdd] = useState<Mining | null>(null);
+  const [mineMode, setMineMode] = useState<"add" | "withdraw">("add");
 
   const cushions = goals.filter((g) => g.kind === "cushion");
   const savings = holdings.filter((h) => h.kind === "savings");
@@ -106,7 +107,7 @@ function SavingsPage() {
   const stockCost = stocks.reduce((sum, s) => sum + (s.avg_price != null ? s.avg_price * s.quantity : 0), 0);
   const stockCostKnown = stocks.length > 0 && stocks.every((s) => s.avg_price != null);
   const allPriced = stocks.length > 0 && stocks.every((s) => quotes[s.ticker]?.price != null);
-  const minedBtc = mining.reduce((s, m) => s + m.mined_btc, 0);
+  const minedBtc = mining.reduce((s, m) => s + miningBalance(m.mined_btc, m.withdrawn_btc), 0);
 
   const totals = useMemo(() => {
     if (!rates) return null;
@@ -212,7 +213,8 @@ function SavingsPage() {
         ) : (
           <div className="grid gap-3">
             {mining.map((m) => {
-              const st = rates ? miningStats(m.invested_usd, m.mined_btc, rates) : null;
+              const balance = miningBalance(m.mined_btc, m.withdrawn_btc);
+              const st = rates ? miningStats(m.invested_usd, balance, rates) : null;
               return (
                 <div key={m.id} className="rounded-3xl border bg-card p-4 shadow-card">
                   <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => miningEditor.openEdit(m)}>
@@ -221,26 +223,39 @@ function SavingsPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{m.name}</span>
-                      {st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
+                      {m.withdrawn_btc === 0 && st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
                     </span>
                   </button>
-                  <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Вложено</dt>
                       <dd className="truncate text-sm font-semibold">{formatMoney(m.invested_usd, "USD")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
-                      <dt className="text-[11px] text-muted-foreground">Добыто</dt>
+                      <dt className="text-[11px] text-muted-foreground">Всего добыто</dt>
                       <dd className="truncate text-sm font-semibold">{formatMoney(m.mined_btc, "BTC")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
-                      <dt className="text-[11px] text-muted-foreground">Стоит сейчас</dt>
+                      <dt className="text-[11px] text-muted-foreground">Всего снято</dt>
+                      <dd className="text-sm font-semibold">{formatMoney(m.withdrawn_btc, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Осталось биткоинов</dt>
+                      <dd className="text-sm font-semibold">{formatMoney(balance, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Остаток в долларах</dt>
                       <dd className="truncate text-sm font-semibold">{st ? formatMoney(st.valueUsd, "USD") : "…"}</dd>
                     </div>
                   </dl>
-                  <Button size="sm" variant="secondary" className="mt-3 w-full" onClick={() => setMineAdd(m)}>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => { setMineMode("add"); setMineAdd(m); }}>
                     <Pickaxe /> Записать добычу
                   </Button>
+                  <Button size="sm" variant="outline" onClick={() => { setMineMode("withdraw"); setMineAdd(m); }}>
+                    <ArrowUpRight /> Записать снятие
+                  </Button>
+                  </div>
                 </div>
               );
             })}
@@ -311,7 +326,7 @@ function SavingsPage() {
       <HoldingForm open={holdingEditor.open} onOpenChange={holdingEditor.setOpen} kind={holdingKind} editing={holdingEditor.editing} defaultCurrency={currency} />
       <StockForm open={stockEditor.open} onOpenChange={stockEditor.setOpen} editing={stockEditor.editing} />
       <MiningForm open={miningEditor.open} onOpenChange={miningEditor.setOpen} editing={miningEditor.editing} />
-      <MiningAdd item={mineAdd} onOpenChange={(o) => !o && setMineAdd(null)} />
+      <MiningAdd item={mineAdd} initialMode={mineMode} onOpenChange={(o) => !o && setMineAdd(null)} />
     </main>
   );
 }
