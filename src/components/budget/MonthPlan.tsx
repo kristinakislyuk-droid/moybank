@@ -65,15 +65,15 @@ export function MonthPlan({ month, currency, rates }: { month: string; currency:
             <div className="grid grid-cols-3 gap-2 border-b bg-secondary/60 p-3 text-center">
               <div>
                 <p className="text-[11px] text-muted-foreground">Нужно заплатить</p>
-                <p className="truncate text-sm font-semibold">{formatMoney(summary.planned, currency)}</p>
+                <p className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{formatMoney(summary.planned, currency)}</p>
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Оплачено</p>
-                <p className="truncate text-sm font-semibold text-income">{formatMoney(summary.paid, currency)}</p>
+                <p className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold text-income">{formatMoney(summary.paid, currency)}</p>
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Осталось</p>
-                <p className="truncate text-sm font-semibold text-expense">{formatMoney(summary.left, currency)}</p>
+                <p className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold text-expense">{formatMoney(summary.left, currency)}</p>
               </div>
             </div>
           )}
@@ -97,7 +97,7 @@ export function MonthPlan({ month, currency, rates }: { month: string; currency:
                   </button>
                   <button type="button" onClick={() => editor.openEdit(p)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                     <Icon className="size-4 shrink-0 text-muted-foreground" />
-                    <span className={cn("truncate font-medium", p.is_paid && "text-muted-foreground line-through")}>{p.title}</span>
+                    <span className={cn("min-w-0 whitespace-normal [overflow-wrap:anywhere] font-medium", p.is_paid && "text-muted-foreground line-through")}>{p.title}</span>
                   </button>
                   <span className={cn("font-semibold", p.is_paid && "text-muted-foreground")}>{formatMoney(p.amount, p.currency)}</span>
                 </li>

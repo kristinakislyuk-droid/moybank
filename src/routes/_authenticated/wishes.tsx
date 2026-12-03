@@ -115,7 +115,7 @@ function WishesPage() {
           </span>
         )}
         <span className="block p-3">
-          <span className="line-clamp-2 text-sm font-semibold leading-snug">{w.title}</span>
+          <span className="block [overflow-wrap:anywhere] text-sm font-semibold leading-snug">{w.title}</span>
           <span className="mt-1 block font-display text-base font-semibold">
             {w.price != null ? formatMoney(w.price, w.currency) : "—"}
           </span>
@@ -143,7 +143,7 @@ function WishesPage() {
     <li key={w.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
       {checkBtn(w)}
       <button type="button" onClick={() => editor.openEdit(w)} className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-semibold text-muted-foreground line-through">{w.title}</span>
+        <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold text-muted-foreground line-through">{w.title}</span>
       </button>
       <span className="font-semibold text-muted-foreground">{w.price != null ? formatMoney(w.price, w.currency) : "—"}</span>
     </li>

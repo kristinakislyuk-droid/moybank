@@ -517,6 +517,7 @@ export interface KidCapitalEntry {
   note: string | null;
   usd_amount: number | null;
   converted_on: string | null;
+  category: string | null;
 }
 
 export const kidQuery = queryOptions({
@@ -524,7 +525,7 @@ export const kidQuery = queryOptions({
   queryFn: async (): Promise<KidCapitalEntry[]> => {
     const { data, error } = await supabase
       .from("kid_capital")
-      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on")
+      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -539,5 +540,7 @@ export const kidQuery = queryOptions({
 
 export const saveKidEntry = (v: TablesInsert<"kid_capital">, id?: string) =>
   check(id ? supabase.from("kid_capital").update(v).eq("id", id) : supabase.from("kid_capital").insert(v));
+export const saveKidExpense = (value: { amount: number; currency: Currency; category: string; note: string; date: string }, id?: string) =>
+  check(supabase.rpc("save_kid_expense", { ...(id ? { p_id: id } : { p_id: null as unknown as string }), p_amount: value.amount, p_currency: value.currency, p_category: value.category, p_note: value.note, p_date: value.date }));
 export const setKidConverted = (id: string, usd: number | null, on: string | null) =>
   check(supabase.from("kid_capital").update({ usd_amount: usd, converted_on: on }).eq("id", id));

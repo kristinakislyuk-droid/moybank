@@ -131,6 +131,7 @@ export type Database = {
       kid_capital: {
         Row: {
           amount: number
+          category: string | null
           converted_on: string | null
           created_at: string
           currency: string
@@ -143,6 +144,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          category?: string | null
           converted_on?: string | null
           created_at?: string
           currency?: string
@@ -154,6 +156,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          category?: string | null
           converted_on?: string | null
           created_at?: string
           currency?: string
@@ -482,6 +485,17 @@ export type Database = {
     Functions: {
       record_mining: {
         Args: { p_amount: number; p_id: string; p_kind: string }
+        Returns: undefined
+      }
+      save_kid_expense: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_currency: string
+          p_date: string
+          p_id: string
+          p_note: string
+        }
         Returns: undefined
       }
       transfer_money: {

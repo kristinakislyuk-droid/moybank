@@ -204,13 +204,14 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     const k = wb.addWorksheet("Капитал Мишки");
     head(k, [
       { header: "Дата", key: "date", width: 12 },
+      { header: "Категория покупки", key: "category", width: 20 },
       { header: "Сумма", key: "a", width: 12 },
       { header: "Валюта", key: "cur", width: 8 },
       { header: "Переведено в $", key: "usd", width: 14 },
       { header: "Дата обмена", key: "on", width: 12 },
       { header: "Заметка", key: "note", width: 28 },
     ]);
-    for (const x of kid) k.addRow({ date: x.occurred_on, a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
+    for (const x of kid) k.addRow({ date: x.occurred_on, category: x.category ?? "", a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
   }
 
   const buf = await wb.xlsx.writeBuffer();

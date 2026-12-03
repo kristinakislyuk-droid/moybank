@@ -19,7 +19,7 @@ export function GoalCard({ goal: g, onEdit, onTopUp }: { goal: Goal; onEdit: () 
           <Icon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{g.name}</span>
+          <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{g.name}</span>
           <span className="block text-sm text-muted-foreground">
             {formatMoney(g.saved_amount, g.currency)} из {formatMoney(g.target_amount, g.currency)}
           </span>
@@ -67,17 +67,17 @@ export function CoinJarCard({ goal: g, onEdit, onTransfer }: { goal: Goal; onEdi
   const p = g.target_amount > 0 ? goalProgress(g.saved_amount, g.target_amount) : null;
   return (
     <div className="rounded-3xl border bg-card p-4 shadow-card">
-      <button type="button" className="flex w-full items-center gap-3 text-left" onClick={onEdit}>
+      <button type="button" className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3 text-left" onClick={onEdit}>
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-foreground">
           <Coins className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{g.name}</span>
+          <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{g.name}</span>
           <span className="block text-xs text-muted-foreground">
             {p != null ? `цель ${formatMoney(g.target_amount, g.currency)} · ${Math.round(p * 100)}%` : "нажмите, чтобы изменить сумму"}
           </span>
         </span>
-        <span className="font-display text-2xl font-semibold">{formatMoney(g.saved_amount, g.currency)}</span>
+        <span className="col-span-2 min-w-0 font-display text-2xl font-semibold">{formatMoney(g.saved_amount, g.currency)}</span>
       </button>
       {p != null && (
         <div className="mt-3 h-2 rounded-full bg-muted">

@@ -77,7 +77,7 @@ export function TransactionList({ txns, onEdit }: { txns: Txn[]; onEdit: (t: Txn
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{t.category}</span>
-                        {t.note && <span className="block truncate text-sm text-muted-foreground">{t.note}</span>}
+                        {t.note && <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm text-muted-foreground">{t.note}</span>}
                       </span>
                       <span className={cn("font-semibold", income ? "text-income" : "text-foreground")}>
                         {income ? "+" : "−"}

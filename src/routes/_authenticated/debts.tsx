@@ -72,8 +72,8 @@ function DebtsPage() {
     return (
       <li key={d.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
         <button type="button" onClick={() => editor.openEdit(d)} className="min-w-0 flex-1 text-left">
-          <span className={cn("block truncate font-semibold", d.is_settled && "text-muted-foreground line-through")}>{d.person}</span>
-          <span className={cn("block truncate text-xs", overdue ? "font-semibold text-expense" : "text-muted-foreground")}>
+          <span className={cn("block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold", d.is_settled && "text-muted-foreground line-through")}>{d.person}</span>
+          <span className={cn("block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs", overdue ? "font-semibold text-expense" : "text-muted-foreground")}>
             {d.due_date
               ? `${overdue ? "просрочено · " : "до "}${format(parseISO(d.due_date), "d MMMM", { locale: ru })}`
               : "без срока"}

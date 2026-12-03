@@ -79,10 +79,10 @@ export function RecurringRow({
       </span>
       <button type="button" onClick={onEdit} className="min-w-0 flex-1 text-left" aria-label={`Изменить: ${item.name}`}>
         <span className="flex items-center gap-1.5 font-semibold">
-          <span className="truncate">{item.name}</span>
+          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{item.name}</span>
           <Pencil className="size-3 shrink-0 text-muted-foreground" />
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">
           {formatMoney(mark?.amount ?? item.amount, item.currency)} · {hint}
         </span>
       </button>

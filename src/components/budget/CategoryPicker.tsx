@@ -59,7 +59,7 @@ export function CategoryPicker({ kind, value, onChange }: { kind: TxnKind; value
               )}
             >
               <Icon className="size-5" />
-              <span className="w-full truncate text-center">{c}</span>
+              <span className="w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] text-center">{c}</span>
             </button>
           );
         })}

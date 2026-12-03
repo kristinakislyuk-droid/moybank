@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
-import { ArrowRightLeft, ChevronLeft, ChevronRight, DollarSign, Plus } from "lucide-react";
+import { ArrowRightLeft, ChevronLeft, ChevronRight, DollarSign, Plus, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FabSlot } from "@/components/budget/AppNav";
@@ -10,6 +10,7 @@ import { RecurringForm, RecurringRow } from "@/components/budget/Recurring";
 import { EmptyHint, Section } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { KidConvertForm, KidEntryForm } from "@/components/budget/forms/KidForms";
+import { KidExpenseForm } from "@/components/budget/forms/KidExpenseForm";
 import { Button } from "@/components/ui/button";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
@@ -44,6 +45,8 @@ function KidPage() {
   const entryEditor = useEditor<KidCapitalEntry>();
   const itemEditor = useEditor<RecurringItem>();
   const [converting, setConverting] = useState<KidCapitalEntry | null>(null);
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [expenseEditing, setExpenseEditing] = useState<KidCapitalEntry | null>(null);
 
   const items = recurring.filter((r) => r.kind === "kid");
   const cap = useMemo(() => kidCapital(entries), [entries]);
@@ -62,6 +65,7 @@ function KidPage() {
           <TotalPill label="В долларах" value={formatMoney(cap.usd, "USD")} />
         </div>
       </TotalCard>
+      <Button variant="outline" onClick={() => { setExpenseEditing(null); setExpenseOpen(true); }}><ShoppingBag /> Записать расход Мишки</Button>
 
       <Section title="Ежемесячно" onAdd={itemEditor.openNew}>
         <div className="mb-2 flex items-center justify-between rounded-full bg-secondary p-1">
@@ -108,14 +112,15 @@ function KidPage() {
               const converted = e.usd_amount != null;
               return (
                 <li key={e.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
-                  <button type="button" onClick={() => entryEditor.openEdit(e)} className="min-w-0 flex-1 text-left">
+                  <button type="button" onClick={() => { if (e.amount < 0) { setExpenseEditing(e); setExpenseOpen(true); } else entryEditor.openEdit(e); }} className="min-w-0 flex-1 text-left">
                     <span className={cn("block font-semibold", converted && "text-muted-foreground")}>{formatMoney(e.amount, e.currency)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    {e.amount < 0 && <span className="block text-xs text-expense">Расход · {e.category}</span>}
+                    <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">
                       {format(parseISO(e.occurred_on), "d MMMM yyyy", { locale: ru })}
                       {e.note ? ` · ${e.note}` : ""}
                     </span>
                   </button>
-                  {converted ? (
+                  {e.amount < 0 ? null : converted ? (
                     <button
                       type="button"
                       onClick={() => setConverting(e)}
@@ -143,6 +148,7 @@ function KidPage() {
       </FabSlot>
 
       <KidEntryForm open={entryEditor.open} onOpenChange={entryEditor.setOpen} editing={entryEditor.editing} />
+      <KidExpenseForm open={expenseOpen} onOpenChange={setExpenseOpen} editing={expenseEditing} entries={entries} />
       <KidConvertForm entry={converting} onOpenChange={(o) => !o && setConverting(null)} rates={rates} />
       <RecurringForm open={itemEditor.open} onOpenChange={itemEditor.setOpen} editing={itemEditor.editing} kind="kid" />
     </main>

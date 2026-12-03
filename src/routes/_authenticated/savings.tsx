@@ -167,8 +167,8 @@ function SavingsPage() {
                     <Landmark className="size-[18px]" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{h.name}</span>
-                    {h.note && <span className="block truncate text-sm text-muted-foreground">{h.note}</span>}
+                    <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{h.name}</span>
+                    {h.note && <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm text-muted-foreground">{h.note}</span>}
                   </span>
                   <span className="font-semibold">{formatMoney(h.amount, h.currency)}</span>
                 </button>
@@ -192,11 +192,11 @@ function SavingsPage() {
                       <TrendingUp className="size-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{h.name}</span>
+                      <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{h.name}</span>
                       {r ? (
                         <Change profit={formatMoney(Math.abs(r.profit), h.currency)} pct={r.pct} />
                       ) : (
-                        h.note && <span className="block truncate text-sm text-muted-foreground">{h.note}</span>
+                        h.note && <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm text-muted-foreground">{h.note}</span>
                       )}
                     </span>
                     <span className="font-semibold">{formatMoney(h.amount, h.currency)}</span>
@@ -222,18 +222,18 @@ function SavingsPage() {
                       <Bitcoin className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{m.name}</span>
+                      <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{m.name}</span>
                       {m.withdrawn_btc === 0 && st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
                     </span>
                   </button>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Вложено</dt>
-                      <dd className="truncate text-sm font-semibold">{formatMoney(m.invested_usd, "USD")}</dd>
+                      <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{formatMoney(m.invested_usd, "USD")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Всего добыто</dt>
-                      <dd className="truncate text-sm font-semibold">{formatMoney(m.mined_btc, "BTC")}</dd>
+                      <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{formatMoney(m.mined_btc, "BTC")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Всего снято</dt>
@@ -245,7 +245,7 @@ function SavingsPage() {
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Остаток в долларах</dt>
-                      <dd className="truncate text-sm font-semibold">{st ? formatMoney(st.valueUsd, "USD") : "…"}</dd>
+                      <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{st ? formatMoney(st.valueUsd, "USD") : "…"}</dd>
                     </div>
                   </dl>
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -291,8 +291,8 @@ function SavingsPage() {
                         {s.ticker.slice(0, 5)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{q?.name ?? s.name ?? s.ticker}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{q?.name ?? s.name ?? s.ticker}</span>
+                        <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">
                           {String(s.quantity).replace(".", ",")} шт ×{" "}
                           {q?.price != null ? formatMoney(q.price, "RUB") : quotesLoading ? "…" : "нет цены"}
                         </span>

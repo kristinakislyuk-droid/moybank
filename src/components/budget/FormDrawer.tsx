@@ -84,7 +84,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={
-            "h-10 truncate rounded-full px-2 text-sm font-semibold transition-colors " +
+            "h-10 min-w-0 whitespace-normal [overflow-wrap:anywhere] rounded-full px-2 text-sm font-semibold transition-colors " +
             (value === o.value ? (o.activeClass ?? "bg-primary text-primary-foreground") : "text-muted-foreground")
           }
         >

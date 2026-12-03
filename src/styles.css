@@ -174,12 +174,7 @@
 /* Keep labels and amounts readable without horizontal scrolling. */
 @layer components {
   :where(main, header, [role="dialog"]) { overflow-wrap: anywhere; }
-}
-@utility truncate {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
+  :where(main, [role="dialog"]) .grid > * { min-width: 0; }
 }
 @layer utilities {
   :where(main, [role="dialog"]) [class*="line-clamp-"] {

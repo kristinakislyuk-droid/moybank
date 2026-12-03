@@ -142,6 +142,10 @@ describe("Moscow Exchange stocks", () => {
 import { addCoin, debtTotal, kidCapital, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("purchases with Mishka money reduce his capital in the spent currency", () => {
+    const capital = kidCapital([{ amount: 1059, currency: "BYN", usd_amount: null }, { amount: -59, currency: "BYN", usd_amount: null }]);
+    expect(capital.notConverted).toEqual([{ currency: "BYN", amount: 1000 }]);
+  });
   it("withdrawn mining bitcoin is removed from the held amount without erasing production", () => {
     expect(miningBalance(0.01, 0.004)).toBe(0.006);
     expect(miningStats(500, miningBalance(0.01, 0.004), rates).valueUsd).toBe(360);

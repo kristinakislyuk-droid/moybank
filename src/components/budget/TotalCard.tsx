@@ -48,8 +48,8 @@ export function TotalCard({ title, value, currency, onCurrency, note, children }
 export function TotalPill({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-2xl bg-ink-foreground/10 p-3">
-      <p className="truncate text-xs text-ink-muted">{label}</p>
-      <p className="mt-0.5 truncate text-sm font-semibold">{value}</p>
+      <p className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-ink-muted">{label}</p>
+      <p className="mt-0.5 min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{value}</p>
     </div>
   );
 }
