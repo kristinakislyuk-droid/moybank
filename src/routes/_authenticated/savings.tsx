@@ -208,6 +208,7 @@ function SavingsPage() {
         )}
 
         <SubHead icon={Pickaxe} title="Майнинг биткоина" onAdd={miningEditor.openNew} addLabel="Добавить майнинг" />
+        <p className="mb-2 px-1 text-sm text-muted-foreground">Цена 1 BTC: <span className="font-semibold text-foreground">{rates ? formatMoney(convert(1, "BTC", "USD", rates), "USD") : "Курс недоступен"}</span></p>
         {mining.length === 0 ? (
           <EmptyHint text="Запишите, сколько вложено в оборудование в долларах, и добавляйте добытые биткоины — посчитаю, сколько они стоят сейчас." />
         ) : (

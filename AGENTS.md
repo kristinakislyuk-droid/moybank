@@ -48,4 +48,5 @@ use the editor.
 - Mining stores lifetime production and cumulative withdrawals separately; record changes through the user-scoped atomic `record_mining` RPC, and use `miningBalance` for current holdings and exports.
 - Debt issue and repayment dates are independent from the due date; closing a debt collects an editable repayment date, and historical unknown dates remain null.
 - Child purchases are negative `kid_capital` entries with category and date, saved via the user-scoped `save_kid_expense` RPC to validate available funds; they stay separate from household transactions to avoid counting purchases twice.
+- Child loans live in `kid_loans`; owner-checked atomic issue/return RPCs use the same per-user lock as purchases and create protected linked capital entries, so lending reduces spendable funds and repayment restores them without household transactions.
 - Shared multiline controls and global text-wrapping utilities keep labels and financial values readable without horizontal overflow; transfer selectors use the shared Select rather than native single-line selects.

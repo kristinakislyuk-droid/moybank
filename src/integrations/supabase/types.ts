@@ -136,6 +136,7 @@ export type Database = {
           created_at: string
           currency: string
           id: string
+          loan_id: string | null
           note: string | null
           occurred_on: string
           usd_amount: number | null
@@ -149,6 +150,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          loan_id?: string | null
           note?: string | null
           occurred_on?: string
           usd_amount?: number | null
@@ -161,12 +163,82 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          loan_id?: string | null
           note?: string | null
           occurred_on?: string
           usd_amount?: number | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "kid_capital_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "kid_loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kid_loans: {
+        Row: {
+          amount: number
+          created_at: string
+          credit_entry_id: string | null
+          currency: string
+          debit_entry_id: string
+          due_date: string | null
+          id: string
+          issued_on: string
+          note: string | null
+          person: string
+          returned_on: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          credit_entry_id?: string | null
+          currency: string
+          debit_entry_id: string
+          due_date?: string | null
+          id?: string
+          issued_on: string
+          note?: string | null
+          person: string
+          returned_on?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credit_entry_id?: string | null
+          currency?: string
+          debit_entry_id?: string
+          due_date?: string | null
+          id?: string
+          issued_on?: string
+          note?: string | null
+          person?: string
+          returned_on?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kid_loan_credit_entry"
+            columns: ["credit_entry_id"]
+            isOneToOne: true
+            referencedRelation: "kid_capital"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kid_loan_debit_entry"
+            columns: ["debit_entry_id"]
+            isOneToOne: true
+            referencedRelation: "kid_capital"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mining: {
         Row: {
@@ -483,8 +555,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      issue_kid_loan: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_due_date: string
+          p_issued_on: string
+          p_note: string
+          p_person: string
+        }
+        Returns: string
+      }
       record_mining: {
         Args: { p_amount: number; p_id: string; p_kind: string }
+        Returns: undefined
+      }
+      return_kid_loan: {
+        Args: { p_id: string; p_returned_on: string }
         Returns: undefined
       }
       save_kid_expense: {

@@ -139,9 +139,27 @@ describe("Moscow Exchange stocks", () => {
   });
 });
 
-import { addCoin, debtTotal, kidCapital, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
+import { addCoin, debtTotal, kidCapital, kidAvailable, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("a child loan reduces available capital until the money is returned", () => {
+    const deposit = { amount: 1059, currency: "BYN" as const, usd_amount: null };
+    const loan = { amount: -200, currency: "BYN" as const, usd_amount: null };
+    expect(kidAvailable([deposit, loan], "BYN")).toBe(859);
+    expect(kidAvailable([deposit, loan, { ...loan, amount: 200 }], "BYN")).toBe(1059);
+    expect(parseTransferAmount("860", "BYN", kidAvailable([deposit, loan], "BYN"))).toBeNull();
+  });
+  it("child loans can use converted dollars without affecting BYN", () => {
+    const entries = [{ amount: 1059, currency: "BYN" as const, usd_amount: 353 }, { amount: -100, currency: "USD" as const, usd_amount: null }];
+    expect(kidAvailable(entries, "USD")).toBe(253);
+    expect(kidAvailable(entries, "BYN")).toBe(0);
+  });
+  it("child bitcoin loans retain satoshi precision in available funds", () => {
+    expect(kidAvailable([{ amount: 0.001, currency: "BTC", usd_amount: null }, { amount: -0.0001, currency: "BTC", usd_amount: null }], "BTC")).toBe(0.0009);
+  });
+  it("the current price of one mined bitcoin is the BTC rate divided by the USD rate", () => {
+    expect(convert(1, "BTC", "USD", rates)).toBe(60000);
+  });
   it("purchases with Mishka money reduce his capital in the spent currency", () => {
     const capital = kidCapital([{ amount: 1059, currency: "BYN", usd_amount: null }, { amount: -59, currency: "BYN", usd_amount: null }]);
     expect(capital.notConverted).toEqual([{ currency: "BYN", amount: 1000 }]);

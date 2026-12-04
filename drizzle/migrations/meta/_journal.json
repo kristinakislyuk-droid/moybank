@@ -64,6 +64,13 @@
       "when": 1796321040615,
       "tag": "0008_kid_capital_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796368754010,
+      "tag": "0009_kid_capital_loans",
+      "breakpoints": true
     }
   ]
 }

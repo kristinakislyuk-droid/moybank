@@ -518,6 +518,7 @@ export interface KidCapitalEntry {
   usd_amount: number | null;
   converted_on: string | null;
   category: string | null;
+  loan_id: string | null;
 }
 
 export const kidQuery = queryOptions({
@@ -525,7 +526,7 @@ export const kidQuery = queryOptions({
   queryFn: async (): Promise<KidCapitalEntry[]> => {
     const { data, error } = await supabase
       .from("kid_capital")
-      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category")
+      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category, loan_id")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -544,3 +545,31 @@ export const saveKidExpense = (value: { amount: number; currency: Currency; cate
   check(supabase.rpc("save_kid_expense", { ...(id ? { p_id: id } : { p_id: null as unknown as string }), p_amount: value.amount, p_currency: value.currency, p_category: value.category, p_note: value.note, p_date: value.date }));
 export const setKidConverted = (id: string, usd: number | null, on: string | null) =>
   check(supabase.from("kid_capital").update({ usd_amount: usd, converted_on: on }).eq("id", id));
+
+export interface KidLoan {
+  id: string;
+  person: string;
+  amount: number;
+  currency: Currency;
+  issued_on: string;
+  due_date: string | null;
+  returned_on: string | null;
+  note: string | null;
+}
+
+export const kidLoansQuery = queryOptions({
+  queryKey: ["kid-loans"],
+  queryFn: async (): Promise<KidLoan[]> => {
+    const { data, error } = await supabase.from("kid_loans")
+      .select("id, person, amount, currency, issued_on, due_date, returned_on, note")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map((row) => ({ ...row, amount: Number(row.amount), currency: cur(row.currency) }));
+  },
+});
+
+export const issueKidLoan = (value: { person: string; amount: number; currency: Currency; issuedOn: string; dueDate: string; note: string }) =>
+  check(supabase.rpc("issue_kid_loan", { p_person: value.person, p_amount: value.amount, p_currency: value.currency,
+    p_issued_on: value.issuedOn, p_due_date: value.dueDate || null as unknown as string, p_note: value.note }));
+export const returnKidLoan = (id: string, date: string) =>
+  check(supabase.rpc("return_kid_loan", { p_id: id, p_returned_on: date }));

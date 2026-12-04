@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
-import { debtsQuery, goalsQuery, holdingsQuery, kidQuery, miningQuery, stocksQuery } from "./data";
+import { debtsQuery, goalsQuery, holdingsQuery, kidQuery, kidLoansQuery, miningQuery, stocksQuery } from "./data";
 import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
 
 export type ExportPeriod = { from: string | null; to: string | null; label: string };
@@ -42,7 +42,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Builds an Excel report for the period and downloads it in the browser. */
 export async function downloadReport(qc: QueryClient, period: ExportPeriod, currency: Currency, rates: Rates | null, quotes: Record<string, number | null>) {
-  const [{ default: ExcelJS }, txns, planned, goals, holdings, stocks, mining, debts, kid] = await Promise.all([
+  const [{ default: ExcelJS }, txns, planned, goals, holdings, stocks, mining, debts, kid, kidLoans] = await Promise.all([
     import("exceljs"),
     fetchTxns(period),
     fetchPlanned(period),
@@ -52,6 +52,7 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     qc.fetchQuery(miningQuery),
     qc.fetchQuery(debtsQuery),
     qc.fetchQuery(kidQuery),
+    qc.fetchQuery(kidLoansQuery),
   ]);
   const conv = (amount: number, from: Currency) => (rates ? r2(convert(amount, from, currency, rates)) : null);
 
@@ -204,6 +205,7 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     const k = wb.addWorksheet("Капитал Мишки");
     head(k, [
       { header: "Дата", key: "date", width: 12 },
+      { header: "Тип записи", key: "kind", width: 20 },
       { header: "Категория покупки", key: "category", width: 20 },
       { header: "Сумма", key: "a", width: 12 },
       { header: "Валюта", key: "cur", width: 8 },
@@ -211,7 +213,21 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
       { header: "Дата обмена", key: "on", width: 12 },
       { header: "Заметка", key: "note", width: 28 },
     ]);
-    for (const x of kid) k.addRow({ date: x.occurred_on, category: x.category ?? "", a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
+    for (const x of kid) k.addRow({ date: x.occurred_on, kind: x.loan_id ? (x.amount < 0 ? "Выдача займа" : "Возврат займа") : x.amount < 0 ? "Покупка" : "Пополнение", category: x.category ?? "", a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
+  }
+
+  if (kidLoans.length) {
+    const loans = wb.addWorksheet("Займы Мишки");
+    head(loans, [
+      { header: "Кому выдано", key: "person", width: 24 },
+      { header: "Сумма", key: "amount", width: 14 },
+      { header: "Валюта", key: "currency", width: 8 },
+      { header: "Дата выдачи", key: "issued_on", width: 14 },
+      { header: "Вернуть до", key: "due_date", width: 14 },
+      { header: "Дата возврата", key: "returned_on", width: 14 },
+      { header: "Заметка", key: "note", width: 28 },
+    ]);
+    for (const loan of kidLoans) loans.addRow(loan);
   }
 
   const buf = await wb.xlsx.writeBuffer();

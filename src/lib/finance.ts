@@ -204,9 +204,20 @@ export function kidCapital(entries: KidEntry[]): { notConverted: { amount: numbe
     else by.set(e.currency, (by.get(e.currency) ?? 0) + e.amount);
   }
   return {
-    notConverted: [...by.entries()].map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 })),
+    notConverted: [...by.entries()].map(([currency, amount]) => {
+      const precision = 10 ** CURRENCY_DECIMALS[currency];
+      return { currency, amount: Math.round(amount * precision) / precision };
+    }),
     usd: Math.round(usd * 100) / 100,
   };
+}
+
+/** Spendable child capital in a currency, including previously exchanged dollars. */
+export function kidAvailable(entries: KidEntry[], currency: Currency): number {
+  const cap = kidCapital(entries);
+  const amount = (cap.notConverted.find((entry) => entry.currency === currency)?.amount ?? 0) + (currency === "USD" ? cap.usd : 0);
+  const precision = 10 ** CURRENCY_DECIMALS[currency];
+  return Math.round(amount * precision) / precision;
 }
 
 export interface PlannedItem {
