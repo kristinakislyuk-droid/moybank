@@ -4,6 +4,7 @@ import { Bitcoin, CandlestickChart, Landmark, Pickaxe, Plus, TrendingDown, Trend
 import { useMemo, useState } from "react";
 
 import { GoalCard } from "@/components/budget/Goals";
+import { InvestmentIncome } from "@/components/budget/InvestmentIncome";
 import { EmptyHint, Section } from "@/components/budget/Section";
 import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { GoalForm, GoalTopUp } from "@/components/budget/forms/GoalForm";
@@ -25,7 +26,7 @@ import {
   type Mining,
   type Stock,
 } from "@/lib/data";
-import { convert, formatMoney, investmentReturn, miningStats, miningBalance, positionValue, totalIn } from "@/lib/finance";
+import { convert, formatMoney, investmentIncome, investmentReturn, miningStats, miningBalance, positionValue, totalIn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/savings")({
@@ -96,7 +97,7 @@ function SavingsPage() {
   const stockEditor = useEditor<Stock>();
   const miningEditor = useEditor<Mining>();
   const [mineAdd, setMineAdd] = useState<Mining | null>(null);
-  const [mineMode, setMineMode] = useState<"add" | "withdraw">("add");
+  const [mineMode, setMineMode] = useState<"add" | "withdraw" | "return">("add");
 
   const cushions = goals.filter((g) => g.kind === "cushion");
   const savings = holdings.filter((h) => h.kind === "savings");
@@ -107,7 +108,7 @@ function SavingsPage() {
   const stockCost = stocks.reduce((sum, s) => sum + (s.avg_price != null ? s.avg_price * s.quantity : 0), 0);
   const stockCostKnown = stocks.length > 0 && stocks.every((s) => s.avg_price != null);
   const allPriced = stocks.length > 0 && stocks.every((s) => quotes[s.ticker]?.price != null);
-  const minedBtc = mining.reduce((s, m) => s + miningBalance(m.mined_btc, m.withdrawn_btc), 0);
+  const minedBtc = mining.reduce((s, m) => s + miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc), 0);
 
   const totals = useMemo(() => {
     if (!rates) return null;
@@ -179,6 +180,7 @@ function SavingsPage() {
       </Section>
 
       <Section title="Инвестиции" onAdd={() => openHolding("investment", null)}>
+        {rates && investments.some((h) => investmentIncome(h)) && <p className="mb-3 px-1 text-sm">Мне должны доход: <span className="font-semibold text-income">{formatMoney(totalIn(investments.map((h) => ({ amount: investmentIncome(h)?.owed ?? 0, currency: h.currency })), currency, rates), currency)}</span></p>}
         {investments.length === 0 ? (
           <EmptyHint text="Облигации, металлы, вклады в бизнес — всё, что может расти в цене." />
         ) : (
@@ -187,20 +189,21 @@ function SavingsPage() {
               const r = investmentReturn(h.amount, h.invested);
               return (
                 <li key={h.id} className="border-b last:border-b-0">
-                  <button type="button" onClick={() => openHolding("investment", h)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60">
+                  <Button type="button" variant="ghost" onClick={() => openHolding("investment", h)} className="flex h-auto w-full items-center justify-start gap-3 rounded-none px-4 py-3 text-left">
                     <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-secondary text-foreground">
                       <TrendingUp className="size-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{h.name}</span>
-                      {r ? (
+                      {r && !investmentIncome(h) ? (
                         <Change profit={formatMoney(Math.abs(r.profit), h.currency)} pct={r.pct} />
                       ) : (
                         h.note && <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm text-muted-foreground">{h.note}</span>
                       )}
                     </span>
-                    <span className="font-semibold">{formatMoney(h.amount, h.currency)}</span>
-                  </button>
+                    <span className="min-w-0 font-semibold">{formatMoney(h.amount, h.currency)}</span>
+                  </Button>
+                  {investmentIncome(h) && <div className="px-4 pb-3"><p className="mb-2 text-xs text-muted-foreground">{h.interest_pct != null ? `${h.interest_pct}%` : formatMoney(h.payout_amount ?? 0, h.currency)} · {h.yield_period === "once" ? "разово" : h.yield_period === "month" ? `${h.yield_periods} мес.` : `${h.yield_periods} лет`}</p><InvestmentIncome value={h} /></div>}
                 </li>
               );
             })}
@@ -214,7 +217,7 @@ function SavingsPage() {
         ) : (
           <div className="grid gap-3">
             {mining.map((m) => {
-              const balance = miningBalance(m.mined_btc, m.withdrawn_btc);
+              const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc);
               const st = rates ? miningStats(m.invested_usd, balance, rates) : null;
               return (
                 <div key={m.id} className="rounded-3xl border bg-card p-4 shadow-card">
@@ -224,7 +227,7 @@ function SavingsPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold">{m.name}</span>
-                      {m.withdrawn_btc === 0 && st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
+                      {m.withdrawn_btc === m.returned_btc && st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
                     </span>
                   </button>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
@@ -239,6 +242,10 @@ function SavingsPage() {
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Всего снято</dt>
                       <dd className="text-sm font-semibold">{formatMoney(m.withdrawn_btc, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Всего возвращено</dt>
+                      <dd className="text-sm font-semibold">{formatMoney(m.returned_btc, "BTC")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Осталось биткоинов</dt>
@@ -256,6 +263,9 @@ function SavingsPage() {
                   <Button size="sm" variant="outline" onClick={() => { setMineMode("withdraw"); setMineAdd(m); }}>
                     <ArrowUpRight /> Записать снятие
                   </Button>
+                   <Button size="sm" variant="outline" className="col-span-2" onClick={() => { setMineMode("return"); setMineAdd(m); }}>
+                     <Bitcoin /> Вернуть снятый биткоин
+                   </Button>
                   </div>
                 </div>
               );

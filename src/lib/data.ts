@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import { isCurrency, type Currency, type TxnKind } from "./finance";
+import { isCurrency, type Currency, type TxnKind, type YieldPeriod } from "./finance";
 import { MOEX_REFRESH_MS } from "./moex";
 import { getMoexQuotes } from "./moex.functions";
 
@@ -30,6 +30,11 @@ export interface Holding {
   invested: number | null;
   currency: Currency;
   note: string | null;
+  interest_pct: number | null;
+  payout_amount: number | null;
+  yield_period: YieldPeriod;
+  yield_periods: number;
+  received_income: number;
 }
 
 export interface Wish {
@@ -84,7 +89,7 @@ export const holdingsQuery = queryOptions({
   queryFn: async (): Promise<Holding[]> => {
     const { data, error } = await supabase
       .from("holdings")
-      .select("id, kind, name, amount, invested, currency, note")
+      .select("id, kind, name, amount, invested, currency, note, interest_pct, payout_amount, yield_period, yield_periods, received_income")
       .order("created_at");
     if (error) throw error;
     return (data ?? []).map((r) => ({
@@ -92,6 +97,11 @@ export const holdingsQuery = queryOptions({
       kind: r.kind === "investment" ? "investment" : "savings",
       amount: Number(r.amount),
       invested: r.invested == null ? null : Number(r.invested),
+      interest_pct: r.interest_pct == null ? null : Number(r.interest_pct),
+      payout_amount: r.payout_amount == null ? null : Number(r.payout_amount),
+      yield_period: r.yield_period === "month" || r.yield_period === "year" ? r.yield_period : "once",
+      yield_periods: Number(r.yield_periods),
+      received_income: Number(r.received_income),
       currency: cur(r.currency),
     }));
   },
@@ -223,8 +233,9 @@ export const saveStock = (v: TablesInsert<"stocks">, id?: string) =>
 /* ---------- Money transfers ---------- */
 
 export interface TransferInput {
-  sourceKind: "goal" | "holding";
+  sourceKind: "goal" | "holding" | "kid";
   sourceId: string;
+  sourceCurrency?: Currency;
   destinationKind: "goal" | "holding" | "kid" | "expense";
   destinationId?: string;
   amount: number;
@@ -235,6 +246,10 @@ export interface TransferInput {
 
 /** Atomically moves money between liquid sections or records the linked expense / child-capital entry. */
 export function transferMoney(value: TransferInput) {
+  if (value.sourceKind === "kid") {
+    if (value.destinationKind !== "holding" || !value.destinationId || !value.sourceCurrency) throw new Error("DESTINATION_NOT_FOUND");
+    return check(supabase.rpc("transfer_kid_to_holding", { p_holding_id: value.destinationId, p_amount: value.amount, p_currency: value.sourceCurrency, p_date: value.occurredOn, p_note: value.note }));
+  }
   return check(
     supabase.rpc("transfer_money", {
       p_source_kind: value.sourceKind,
@@ -272,15 +287,16 @@ export interface Mining {
   invested_usd: number;
   mined_btc: number;
   withdrawn_btc: number;
+  returned_btc: number;
   note: string | null;
 }
 
 export const miningQuery = queryOptions({
   queryKey: ["mining"],
   queryFn: async (): Promise<Mining[]> => {
-    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, note").order("created_at");
+    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, returned_btc, note").order("created_at");
     if (error) throw error;
-    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc) }));
+    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc), returned_btc: Number(r.returned_btc) }));
   },
 });
 
@@ -288,7 +304,7 @@ export const saveMining = (v: TablesInsert<"mining">, id?: string) =>
   check(id ? supabase.from("mining").update(v).eq("id", id) : supabase.from("mining").insert(v));
 export const setMined = (id: string, mined: number) =>
   check(supabase.from("mining").update({ mined_btc: mined }).eq("id", id));
-export const recordMining = (id: string, amount: number, kind: "add" | "withdraw") =>
+export const recordMining = (id: string, amount: number, kind: "add" | "withdraw" | "return") =>
   check(supabase.rpc("record_mining", { p_id: id, p_amount: amount, p_kind: kind }));
 
 /* ---------- Custom categories ---------- */
@@ -519,6 +535,7 @@ export interface KidCapitalEntry {
   converted_on: string | null;
   category: string | null;
   loan_id: string | null;
+  transfer_holding_id: string | null;
 }
 
 export const kidQuery = queryOptions({
@@ -526,7 +543,7 @@ export const kidQuery = queryOptions({
   queryFn: async (): Promise<KidCapitalEntry[]> => {
     const { data, error } = await supabase
       .from("kid_capital")
-      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category, loan_id")
+      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category, loan_id, transfer_holding_id")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw error;

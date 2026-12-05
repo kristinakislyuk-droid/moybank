@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { debtsQuery, goalsQuery, holdingsQuery, kidQuery, kidLoansQuery, miningQuery, stocksQuery } from "./data";
-import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
+import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, investmentIncome, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
 
 export type ExportPeriod = { from: string | null; to: string | null; label: string };
 
@@ -156,12 +156,22 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     { header: "Валюта", key: "cur", width: 8 },
     { header: "Цель / вложено", key: "extra", width: 16 },
     { header: `Сейчас, ${currency}`, key: "conv", width: 14 },
+    { header: "Процент", key: "pct", width: 12 },
+    { header: "Выплата за период", key: "payout", width: 18 },
+    { header: "Период", key: "period", width: 14 },
+    { header: "Число периодов", key: "periods", width: 16 },
+    { header: "Начисленный доход", key: "accrued", width: 18 },
+    { header: "Получено дохода", key: "received", width: 18 },
+    { header: "Должны доход", key: "owed", width: 18 },
   ]);
   const GOAL_RU = { goal: "Копилка", cushion: "Подушка безопасности", coins: "Копилка монетками" } as const;
   for (const g of goals) sv.addRow({ kind: GOAL_RU[g.kind], name: g.name, amount: g.saved_amount, cur: g.currency, extra: g.target_amount || "", conv: conv(g.saved_amount, g.currency) });
-  for (const h of holdings) sv.addRow({ kind: h.kind === "savings" ? "Сбережения" : "Инвестиции", name: h.name, amount: h.amount, cur: h.currency, extra: h.invested ?? "", conv: conv(h.amount, h.currency) });
+  for (const h of holdings) {
+    const income = investmentIncome(h);
+    sv.addRow({ kind: h.kind === "savings" ? "Сбережения" : "Инвестиции", name: h.name, amount: h.amount, cur: h.currency, extra: h.invested ?? "", conv: conv(h.amount, h.currency), pct: h.interest_pct ?? "", payout: h.payout_amount ?? "", period: income ? ({ once: "Разово", month: "Месяц", year: "Год" }[h.yield_period]) : "", periods: income ? h.yield_periods : "", accrued: income?.accrued ?? "", received: income?.received ?? "", owed: income?.owed ?? "" });
+  }
   for (const m of mining) {
-    const balance = miningBalance(m.mined_btc, m.withdrawn_btc);
+    const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc);
     sv.addRow({ kind: "Майнинг — остаток", name: m.name, amount: balance, cur: "BTC", extra: `${m.invested_usd} USD`, conv: conv(balance, "BTC") });
   }
   for (const st of stocks) {

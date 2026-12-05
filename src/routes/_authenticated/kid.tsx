@@ -12,6 +12,7 @@ import { TotalCard, TotalPill } from "@/components/budget/TotalCard";
 import { KidConvertForm, KidEntryForm } from "@/components/budget/forms/KidForms";
 import { KidExpenseForm } from "@/components/budget/forms/KidExpenseForm";
 import { KidLoanForm } from "@/components/budget/forms/KidLoanForm";
+import { TransferDrawer } from "@/components/budget/TransferDrawer";
 import { Button } from "@/components/ui/button";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
@@ -50,6 +51,7 @@ function KidPage() {
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [expenseEditing, setExpenseEditing] = useState<KidCapitalEntry | null>(null);
   const [loanOpen, setLoanOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [returningLoan, setReturningLoan] = useState<KidLoan | null>(null);
 
   const items = recurring.filter((r) => r.kind === "kid");
@@ -71,6 +73,8 @@ function KidPage() {
       </TotalCard>
       <Button variant="outline" onClick={() => { setExpenseEditing(null); setExpenseOpen(true); }}><ShoppingBag /> Записать расход Мишки</Button>
       <Button variant="outline" onClick={() => { setReturningLoan(null); setLoanOpen(true); }}><HandCoins /> Дать в долг из капитала</Button>
+      <Button variant="outline" onClick={() => setTransferOpen(true)}><ArrowRightLeft /> Перевести на мой счёт</Button>
+      <TransferDrawer open={transferOpen} onOpenChange={setTransferOpen} initialSource="kid" />
 
       {loans.length > 0 && <Section title="Должны Мишке">
         {rates && <p className="mb-2 px-1 font-semibold">В долгах: {formatMoney(totalIn(loans.filter((loan) => !loan.returned_on), currency, rates), currency)}</p>}
@@ -133,9 +137,9 @@ function KidPage() {
               const converted = e.usd_amount != null;
               return (
                 <li key={e.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
-                  <button type="button" disabled={e.loan_id != null} onClick={() => { if (e.amount < 0) { setExpenseEditing(e); setExpenseOpen(true); } else entryEditor.openEdit(e); }} className="min-w-0 flex-1 text-left">
+                  <button type="button" disabled={e.loan_id != null || e.transfer_holding_id != null} onClick={() => { if (e.amount < 0) { setExpenseEditing(e); setExpenseOpen(true); } else entryEditor.openEdit(e); }} className="min-w-0 flex-1 text-left">
                     <span className={cn("block font-semibold", converted && "text-muted-foreground")}>{formatMoney(e.amount, e.currency)}</span>
-                    {e.loan_id ? <span className={cn("block text-xs", e.amount < 0 ? "text-expense" : "text-income")}>{e.amount < 0 ? "Выдача займа" : "Возврат займа"}</span> : e.amount < 0 && <span className="block text-xs text-expense">Расход · {e.category}</span>}
+                    {e.transfer_holding_id ? <span className="block text-xs text-muted-foreground">Перевод на мой счёт</span> : e.loan_id ? <span className={cn("block text-xs", e.amount < 0 ? "text-expense" : "text-income")}>{e.amount < 0 ? "Выдача займа" : "Возврат займа"}</span> : e.amount < 0 && <span className="block text-xs text-expense">Расход · {e.category}</span>}
                     <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">
                       {format(parseISO(e.occurred_on), "d MMMM yyyy", { locale: ru })}
                       {e.note ? ` · ${e.note}` : ""}

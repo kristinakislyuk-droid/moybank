@@ -12,6 +12,17 @@ const holdings = [
 ];
 
 describe("money transfers", () => {
+  it("offers child money as a source for the owner's savings in the same currency", () => {
+    const accounts = transferAccounts(goals, holdings, [{ amount: 1059, currency: "BYN", usd_amount: null }, { amount: -59, currency: "BYN", usd_amount: null }]);
+    const source = accounts.find((account) => account.kind === "kid");
+    if (!source) throw new Error("Expected child capital source");
+    expect(source.balance).toBe(1000);
+    expect(transferDestinations(accounts, source).map((account) => account.id)).toEqual(["bank"]);
+  });
+  it("includes converted child dollars and excludes money already lent", () => {
+    const accounts = transferAccounts([], [], [{ amount: 1059, currency: "BYN", usd_amount: 353 }, { amount: -100, currency: "USD", usd_amount: null }]);
+    expect(accounts.map((account) => [account.currency, account.balance])).toEqual([["USD", 253]]);
+  });
   it("offers coin jars, goals, cushions and savings, but not investment positions", () => {
     const accounts = transferAccounts(goals, holdings);
     expect(accounts.map((account) => account.id)).toEqual(["coins", "trip", "dollars", "bank"]);

@@ -4,6 +4,8 @@ import {
   convert,
   goalProgress,
   investmentReturn,
+  investmentIncome,
+  miningReturnAvailable,
   positionValue,
   monthRange,
   parseAmount,
@@ -139,9 +141,39 @@ describe("Moscow Exchange stocks", () => {
   });
 });
 
+describe("investment income", () => {
+  const base = { invested: 1000, interest_pct: 10, payout_amount: null, yield_period: "once" as const, yield_periods: 1, received_income: 0, currency: "BYN" as const };
+  it("tracks business interest separately from the invested principal", () => {
+    expect(investmentIncome(base)).toEqual({ accrued: 100, received: 0, owed: 100 });
+  });
+  it("monthly simple interest accrues over entered months without compounding", () => {
+    expect(investmentIncome({ ...base, yield_period: "month", yield_periods: 3, received_income: 50 })).toEqual({ accrued: 300, received: 50, owed: 250 });
+  });
+  it("yearly interest supports part of a year", () => {
+    expect(investmentIncome({ ...base, yield_period: "year", yield_periods: 0.5 })?.owed).toBe(50);
+  });
+  it("car rental uses a fixed payment rather than interest on the car value", () => {
+    expect(investmentIncome({ ...base, invested: null, interest_pct: null, payout_amount: 500, yield_period: "month", yield_periods: 2, received_income: 300 })).toEqual({ accrued: 1000, received: 300, owed: 700 });
+  });
+  it("paid income cannot create a negative amount owed", () => {
+    expect(investmentIncome({ ...base, received_income: 150 })?.owed).toBe(0);
+  });
+  it("old investments have no contractual yield", () => {
+    expect(investmentIncome({ ...base, interest_pct: null })).toBeNull();
+  });
+  it("one-time interest is charged only once regardless of the period count", () => {
+    expect(investmentIncome({ ...base, yield_periods: 12 })?.accrued).toBe(100);
+  });
+});
+
 import { addCoin, debtTotal, kidCapital, kidAvailable, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("returned bitcoin restores balance without increasing lifetime production", () => {
+    expect(miningBalance(0.01, 0.004, 0.002)).toBe(0.008);
+    expect(miningReturnAvailable(0.004, 0.002)).toBe(0.002);
+    expect(parseTransferAmount("0.00200001", "BTC", miningReturnAvailable(0.004, 0.002))).toBeNull();
+  });
   it("a child loan reduces available capital until the money is returned", () => {
     const deposit = { amount: 1059, currency: "BYN" as const, usd_amount: null };
     const loan = { amount: -200, currency: "BYN" as const, usd_amount: null };

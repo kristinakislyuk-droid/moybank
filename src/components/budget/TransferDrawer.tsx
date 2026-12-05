@@ -9,7 +9,7 @@ import { FormDrawer } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { goalsQuery, holdingsQuery, transferMoney } from "@/lib/data";
+import { goalsQuery, holdingsQuery, kidQuery, transferMoney } from "@/lib/data";
 import { formatMoney, parseTransferAmount } from "@/lib/finance";
 import { transferAccounts, transferDestinations } from "@/lib/transfer";
 
@@ -30,7 +30,8 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
   const qc = useQueryClient();
   const { data: goals = [], isLoading: goalsLoading } = useQuery({ ...goalsQuery, enabled: open });
   const { data: holdings = [], isLoading: holdingsLoading } = useQuery({ ...holdingsQuery, enabled: open });
-  const accounts = useMemo(() => transferAccounts(goals, holdings), [goals, holdings]);
+  const { data: kid = [], isLoading: kidLoading } = useQuery({ ...kidQuery, enabled: open });
+  const accounts = useMemo(() => transferAccounts(goals, holdings, kid), [goals, holdings, kid]);
   const [sourceKey, setSourceKey] = useState("");
   const [destinationKey, setDestinationKey] = useState("");
   const [amount, setAmount] = useState("");
@@ -50,7 +51,7 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
 
   useEffect(() => {
     if (!open || sourceKey || accounts.length === 0) return;
-    const initial = accounts.find((account) => account.key === initialSource);
+    const initial = accounts.find((account) => account.key === initialSource || (initialSource === "kid" && account.kind === "kid"));
     const coins = accounts.find((account) => account.section === "Монетки");
     const selected = initial ?? coins ?? accounts[0];
     if (selected) setSourceKey(selected.key);
@@ -60,7 +61,7 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
   const destinations = source ? transferDestinations(accounts, source) : [];
   const destination = accounts.find((account) => account.key === destinationKey);
   const isExpense = destinationKey === "expense";
-  const loading = goalsLoading || holdingsLoading;
+  const loading = goalsLoading || holdingsLoading || kidLoading;
 
   const save = useMutation({
     mutationFn: async () => {
@@ -73,6 +74,7 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
       await transferMoney({
         sourceKind: source.kind,
         sourceId: source.id,
+        sourceCurrency: source.currency,
         destinationKind,
         ...(destination ? { destinationId: destination.id } : {}),
         amount: value,
@@ -152,11 +154,11 @@ export function TransferDrawer({ open, onOpenChange, initialSource }: Props) {
                   {account.section} · {account.name}
                 </SelectItem>
               ))}
-              <SelectItem value="kid">Капитал Мишки</SelectItem>
-              <SelectItem value="expense">Расход · например, коммуналка</SelectItem>
+              {source?.kind !== "kid" && <SelectItem value="kid">Капитал Мишки</SelectItem>}
+              {source?.kind !== "kid" && <SelectItem value="expense">Расход · например, коммуналка</SelectItem>}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Между копилками и сбережениями — в одной валюте. Мишке и в расход сумма придёт в валюте источника.</p>
+            {source?.kind === "kid" && destinations.length === 0 && <p className="text-xs text-muted-foreground">Добавьте свой счёт в «Сбережениях» в валюте денег Мишки.</p>}
           </div>
 
           {source && <AmountField id="transfer-amount" label="Сумма" value={amount} onChange={setAmount} currency={source.currency} />}

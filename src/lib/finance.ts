@@ -160,6 +160,27 @@ export function investmentReturn(current: number, invested: number | null): { pr
   return { profit: current - invested, pct: (current - invested) / invested };
 }
 
+export type YieldPeriod = "once" | "month" | "year";
+export interface InvestmentYield {
+  invested: number | null;
+  interest_pct: number | null;
+  payout_amount: number | null;
+  yield_period: YieldPeriod;
+  yield_periods: number;
+  received_income: number;
+  currency: Currency;
+}
+
+/** Simple interest or a fixed rent payment; unpaid income is not held capital. */
+export function investmentIncome(value: InvestmentYield): { accrued: number; received: number; owed: number } | null {
+  if (value.interest_pct == null && value.payout_amount == null) return null;
+  const perPeriod = value.payout_amount ?? ((value.invested ?? 0) * (value.interest_pct ?? 0) / 100);
+  const count = value.yield_period === "once" ? 1 : value.yield_periods;
+  const precision = 10 ** CURRENCY_DECIMALS[value.currency];
+  const accrued = Math.round(perPeriod * count * precision) / precision;
+  return { accrued, received: value.received_income, owed: Math.round(Math.max(0, accrued - value.received_income) * precision) / precision };
+}
+
 /** Market value of a stock position in rubles; null while the price is unknown. */
 export function positionValue(quantity: number, price: number | null): number | null {
   if (price == null) return null;
@@ -178,8 +199,12 @@ export function validDebtDates(issuedOn: string, returnedOn: string): boolean {
 }
 
 /** Lifetime mining production is retained; only the unwithdrawn balance is held. */
-export function miningBalance(minedBtc: number, withdrawnBtc: number): number {
-  return round8(Math.max(0, minedBtc - withdrawnBtc));
+export function miningBalance(minedBtc: number, withdrawnBtc: number, returnedBtc = 0): number {
+  return round8(Math.max(0, minedBtc - withdrawnBtc + returnedBtc));
+}
+
+export function miningReturnAvailable(withdrawnBtc: number, returnedBtc: number): number {
+  return round8(Math.max(0, withdrawnBtc - returnedBtc));
 }
 
 /** Bitcoin mining: what was put in (USD), what the mined coins are worth now and the profit. */

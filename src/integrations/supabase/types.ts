@@ -97,11 +97,16 @@ export type Database = {
           created_at: string
           currency: string
           id: string
+          interest_pct: number | null
           invested: number | null
           kind: string
           name: string
           note: string | null
+          payout_amount: number | null
+          received_income: number
           user_id: string
+          yield_period: string
+          yield_periods: number
         }
         ComputedFields: never
         Insert: {
@@ -109,22 +114,32 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          interest_pct?: number | null
           invested?: number | null
           kind: string
           name: string
           note?: string | null
+          payout_amount?: number | null
+          received_income?: number
           user_id?: string
+          yield_period?: string
+          yield_periods?: number
         }
         Update: {
           amount?: number
           created_at?: string
           currency?: string
           id?: string
+          interest_pct?: number | null
           invested?: number | null
           kind?: string
           name?: string
           note?: string | null
+          payout_amount?: number | null
+          received_income?: number
           user_id?: string
+          yield_period?: string
+          yield_periods?: number
         }
         Relationships: []
       }
@@ -139,6 +154,7 @@ export type Database = {
           loan_id: string | null
           note: string | null
           occurred_on: string
+          transfer_holding_id: string | null
           usd_amount: number | null
           user_id: string
         }
@@ -153,6 +169,7 @@ export type Database = {
           loan_id?: string | null
           note?: string | null
           occurred_on?: string
+          transfer_holding_id?: string | null
           usd_amount?: number | null
           user_id?: string
         }
@@ -166,6 +183,7 @@ export type Database = {
           loan_id?: string | null
           note?: string | null
           occurred_on?: string
+          transfer_holding_id?: string | null
           usd_amount?: number | null
           user_id?: string
         }
@@ -175,6 +193,13 @@ export type Database = {
             columns: ["loan_id"]
             isOneToOne: false
             referencedRelation: "kid_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kid_capital_transfer_holding_id_fkey"
+            columns: ["transfer_holding_id"]
+            isOneToOne: false
+            referencedRelation: "holdings"
             referencedColumns: ["id"]
           },
         ]
@@ -248,6 +273,7 @@ export type Database = {
           mined_btc: number
           name: string
           note: string | null
+          returned_btc: number
           user_id: string
           withdrawn_btc: number
         }
@@ -259,6 +285,7 @@ export type Database = {
           mined_btc?: number
           name: string
           note?: string | null
+          returned_btc?: number
           user_id?: string
           withdrawn_btc?: number
         }
@@ -269,6 +296,7 @@ export type Database = {
           mined_btc?: number
           name?: string
           note?: string | null
+          returned_btc?: number
           user_id?: string
           withdrawn_btc?: number
         }
@@ -581,6 +609,16 @@ export type Database = {
           p_currency: string
           p_date: string
           p_id: string
+          p_note: string
+        }
+        Returns: undefined
+      }
+      transfer_kid_to_holding: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_date: string
+          p_holding_id: string
           p_note: string
         }
         Returns: undefined

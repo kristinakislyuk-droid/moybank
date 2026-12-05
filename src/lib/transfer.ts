@@ -1,6 +1,6 @@
-import type { Currency } from "./finance";
+import { CURRENCIES, kidAvailable, type KidEntry, type Currency } from "./finance";
 
-export type TransferAccountKind = "goal" | "holding";
+export type TransferAccountKind = "goal" | "holding" | "kid";
 
 export interface TransferAccount {
   key: string;
@@ -29,7 +29,7 @@ interface HoldingLike {
 }
 
 /** Liquid places money can be moved from or to; stock and mining positions are intentionally excluded. */
-export function transferAccounts(goals: GoalLike[], holdings: HoldingLike[]): TransferAccount[] {
+export function transferAccounts(goals: GoalLike[], holdings: HoldingLike[], kid: KidEntry[] = []): TransferAccount[] {
   const goalAccounts = goals.map((goal) => ({
     key: `goal:${goal.id}`,
     kind: "goal" as const,
@@ -50,11 +50,12 @@ export function transferAccounts(goals: GoalLike[], holdings: HoldingLike[]): Tr
       balance: holding.amount,
       currency: holding.currency,
     }));
-  return [...goalAccounts, ...savingAccounts];
+  const kidAccounts = CURRENCIES.map((currency) => ({ key: `kid:${currency}`, kind: "kid" as const, id: currency, name: "Капитал Мишки", section: "Мишка", balance: kidAvailable(kid, currency), currency })).filter((account) => account.balance > 0);
+  return [...goalAccounts, ...savingAccounts, ...kidAccounts];
 }
 
 /** Internal transfers keep one currency and cannot target the source itself. */
 export function transferDestinations(accounts: TransferAccount[], source: TransferAccount): TransferAccount[] {
-  return accounts.filter((account) => account.key !== source.key && account.currency === source.currency);
+  return accounts.filter((account) => account.kind !== "kid" && (source.kind !== "kid" || account.kind === "holding") && account.key !== source.key && account.currency === source.currency);
 }
 

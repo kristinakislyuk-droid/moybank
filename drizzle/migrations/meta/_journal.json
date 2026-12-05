@@ -71,6 +71,20 @@
       "when": 1796368754010,
       "tag": "0009_kid_capital_loans",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796451118549,
+      "tag": "0010_investment_yield_and_mining_returns",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796451143396,
+      "tag": "0011_kid_money_to_own_savings",
+      "breakpoints": true
     }
   ]
 }
