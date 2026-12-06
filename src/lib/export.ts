@@ -223,7 +223,7 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
       { header: "Дата обмена", key: "on", width: 12 },
       { header: "Заметка", key: "note", width: 28 },
     ]);
-    for (const x of kid) k.addRow({ date: x.occurred_on, kind: x.loan_id ? (x.amount < 0 ? "Выдача займа" : "Возврат займа") : x.amount < 0 ? "Покупка" : "Пополнение", category: x.category ?? "", a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
+    for (const x of kid) k.addRow({ date: x.occurred_on, kind: x.transfer_holding_id ? "Перевод на мой счёт" : x.loan_id ? (x.amount < 0 ? "Выдача займа" : "Возврат займа") : x.amount < 0 ? "Покупка" : "Пополнение", category: x.category ?? "", a: x.amount, cur: x.currency, usd: x.usd_amount ?? "", on: x.converted_on ?? "", note: x.note ?? "" });
   }
 
   if (kidLoans.length) {

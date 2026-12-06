@@ -181,6 +181,13 @@ export function investmentIncome(value: InvestmentYield): { accrued: number; rec
   return { accrued, received: value.received_income, owed: Math.round(Math.max(0, accrued - value.received_income) * precision) / precision };
 }
 
+export function investmentPrincipalAndIncome(value: InvestmentYield): number | null {
+  const income = investmentIncome(value);
+  if (!income || value.interest_pct == null || value.invested == null) return null;
+  const precision = 10 ** CURRENCY_DECIMALS[value.currency];
+  return Math.round((value.invested + income.owed) * precision) / precision;
+}
+
 /** Market value of a stock position in rubles; null while the price is unknown. */
 export function positionValue(quantity: number, price: number | null): number | null {
   if (price == null) return null;

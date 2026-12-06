@@ -5,6 +5,7 @@ import {
   goalProgress,
   investmentReturn,
   investmentIncome,
+  investmentPrincipalAndIncome,
   miningReturnAvailable,
   positionValue,
   monthRange,
@@ -145,6 +146,7 @@ describe("investment income", () => {
   const base = { invested: 1000, interest_pct: 10, payout_amount: null, yield_period: "once" as const, yield_periods: 1, received_income: 0, currency: "BYN" as const };
   it("tracks business interest separately from the invested principal", () => {
     expect(investmentIncome(base)).toEqual({ accrued: 100, received: 0, owed: 100 });
+    expect(investmentPrincipalAndIncome(base)).toBe(1100);
   });
   it("monthly simple interest accrues over entered months without compounding", () => {
     expect(investmentIncome({ ...base, yield_period: "month", yield_periods: 3, received_income: 50 })).toEqual({ accrued: 300, received: 50, owed: 250 });
@@ -154,6 +156,7 @@ describe("investment income", () => {
   });
   it("car rental uses a fixed payment rather than interest on the car value", () => {
     expect(investmentIncome({ ...base, invested: null, interest_pct: null, payout_amount: 500, yield_period: "month", yield_periods: 2, received_income: 300 })).toEqual({ accrued: 1000, received: 300, owed: 700 });
+    expect(investmentPrincipalAndIncome({ ...base, interest_pct: null, payout_amount: 500 })).toBeNull();
   });
   it("paid income cannot create a negative amount owed", () => {
     expect(investmentIncome({ ...base, received_income: 150 })?.owed).toBe(0);
