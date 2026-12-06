@@ -173,20 +173,31 @@
 
 /* Keep labels and amounts readable without horizontal scrolling. */
 @layer components {
-  :where(main, header, [role="dialog"]) { overflow-wrap: anywhere; }
+  :where(main, header, [role="dialog"]) { overflow-wrap: normal; }
   :where(main, [role="dialog"]) .grid > * { min-width: 0; }
 }
 @layer utilities {
   :where(main, [role="dialog"]) [class*="line-clamp-"] {
     white-space: normal;
     overflow: visible;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     -webkit-line-clamp: unset;
   }
   :where(main, [role="dialog"]) button:not([aria-label]) {
     height: auto;
     min-height: 2.5rem;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
   }
+}
+
+/* Override legacy letter-breaking utilities, including portalled menus. */
+:where(body, body *) {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+@utility summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
 }

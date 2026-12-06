@@ -105,6 +105,7 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["transactions"] });
+      void qc.invalidateQueries({ queryKey: ["analytics"] });
       toast.success(editing ? "Операция обновлена" : "Записано");
       onOpenChange(false);
     },
@@ -114,10 +115,12 @@ export function TransactionDrawer({ open, onOpenChange, editing, defaultCurrency
   });
 
   const remove = useMutation({
-    mutationFn: () => deleteTransaction(editing!.id),
+    mutationFn: async () => { if (editing) await deleteTransaction(editing.id); },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["transactions"] });
-      toast.success("Операция удалена");
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+      void qc.invalidateQueries({ queryKey: ["analytics"] });
+      toast.success("Операция перемещена в корзину");
       onOpenChange(false);
     },
     onError: () => toast.error("Не удалось удалить"),

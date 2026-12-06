@@ -43,7 +43,7 @@ export function CategoryPicker({ kind, value, onChange }: { kind: TxnKind; value
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2">
       <Label>Категория</Label>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {list(kind).map((c) => {
           const Icon = iconFor(c);
           const active = value === c;
@@ -59,7 +59,7 @@ export function CategoryPicker({ kind, value, onChange }: { kind: TxnKind; value
               )}
             >
               <Icon className="size-5" />
-              <span className="w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] text-center">{c}</span>
+              <span className="w-full min-w-0 whitespace-normal text-center">{c}</span>
             </button>
           );
         })}

@@ -10,6 +10,7 @@ export function useFormMutation(queryKey: string, fn: () => Promise<void>, succe
     mutationFn: fn,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [queryKey] });
+      void qc.invalidateQueries({ queryKey: ["trash"] });
       toast.success(success);
       onDone();
     },

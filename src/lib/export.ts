@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { debtsQuery, goalsQuery, holdingsQuery, kidQuery, kidLoansQuery, miningQuery, stocksQuery } from "./data";
-import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, investmentIncome, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
+import { byCategory, convert, debtTotal, isCurrency, summarize, miningBalance, miningInvested, investmentIncome, type Currency, type Rates, type Txn, type TxnKind } from "./finance";
 
 export type ExportPeriod = { from: string | null; to: string | null; label: string };
 
@@ -171,8 +171,8 @@ export async function downloadReport(qc: QueryClient, period: ExportPeriod, curr
     sv.addRow({ kind: h.kind === "savings" ? "Сбережения" : "Инвестиции", name: h.name, amount: h.amount, cur: h.currency, extra: h.invested ?? "", conv: conv(h.amount, h.currency), pct: h.interest_pct ?? "", payout: h.payout_amount ?? "", period: income ? ({ once: "Разово", month: "Месяц", year: "Год" }[h.yield_period]) : "", periods: income ? h.yield_periods : "", accrued: income?.accrued ?? "", received: income?.received ?? "", owed: income?.owed ?? "" });
   }
   for (const m of mining) {
-    const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc);
-    sv.addRow({ kind: "Майнинг — остаток", name: m.name, amount: balance, cur: "BTC", extra: `${m.invested_usd} USD`, conv: conv(balance, "BTC") });
+    const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc, m.purchased_btc);
+    sv.addRow({ kind: "Майнинг — остаток", name: m.name, amount: balance, cur: "BTC", extra: `${miningInvested(m.invested_usd, m.purchased_usd)} USD`, conv: conv(balance, "BTC") });
   }
   for (const st of stocks) {
     const price = quotes[st.ticker] ?? null;

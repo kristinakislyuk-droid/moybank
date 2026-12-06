@@ -85,6 +85,41 @@
       "when": 1796451143396,
       "tag": "0011_kid_money_to_own_savings",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796594851972,
+      "tag": "0012_recycle_bin_and_edit_planned_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796594890173,
+      "tag": "0013_mining_bitcoin_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796595089599,
+      "tag": "0014_projects_and_recoverable_project_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796595216003,
+      "tag": "0015_custom_investment_section_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796595312584,
+      "tag": "0016_funded_stock_purchases",
+      "breakpoints": true
     }
   ]
 }

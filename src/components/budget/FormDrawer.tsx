@@ -76,7 +76,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string; activeClass?: string }[];
 }) {
   return (
-    <div className="grid gap-1 rounded-full bg-secondary p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div className="grid gap-1 rounded-2xl bg-secondary p-1" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 8rem), 1fr))` }}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -84,7 +84,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={
-            "h-10 min-w-0 whitespace-normal [overflow-wrap:anywhere] rounded-full px-2 text-sm font-semibold transition-colors " +
+            "min-h-10 min-w-0 whitespace-normal rounded-full px-2 py-2 text-sm font-semibold transition-colors " +
             (value === o.value ? (o.activeClass ?? "bg-primary text-primary-foreground") : "text-muted-foreground")
           }
         >

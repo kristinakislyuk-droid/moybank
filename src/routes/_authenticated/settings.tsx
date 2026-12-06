@@ -1,6 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { KeyRound, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { categoriesQuery, removeRow } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(categoriesQuery),
   head: () => ({
     meta: [
       { title: "Настройки — Банк" },
@@ -27,6 +29,8 @@ function SettingsPage() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: categories } = useSuspenseQuery(categoriesQuery);
+  const removeCategory = useMutation({ mutationFn: (id: string) => removeRow("categories", id), onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["categories"] }), queryClient.invalidateQueries({ queryKey: ["trash"] })]); toast.success("Категория перемещена в корзину"); }, onError: () => toast.error("Не удалось удалить категорию") });
   const hasPassword = (user.identities ?? []).some((i) => i.provider === "email");
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
@@ -79,6 +83,8 @@ function SettingsPage() {
   return (
     <main className="mt-6 grid grid-cols-1 gap-6">
       <h1 className="font-display text-2xl font-semibold">Настройки</h1>
+      <Button asChild variant="outline" size="lg"><Link to="/trash"><Trash2 /> Корзина</Link></Button>
+      {categories.length > 0 && <section className="grid min-w-0 gap-3"><h2 className="font-semibold">Мои категории</h2><ul className="divide-y rounded-lg border bg-card">{categories.map((category) => <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3"><span className="min-w-0">{category.name}</span><Button variant="ghost" size="icon" aria-label={`Удалить категорию ${category.name}`} onClick={() => removeCategory.mutate(category.id)} disabled={removeCategory.isPending}><Trash2 /></Button></li>)}</ul></section>}
 
       <section className="rounded-3xl border bg-card p-5 shadow-card">
         <div className="flex items-center gap-3">

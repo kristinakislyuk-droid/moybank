@@ -68,7 +68,7 @@ export function RecurringRow({
       : "Ждём поступления";
 
   return (
-    <li className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
+    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b px-4 py-3 last:border-b-0">
       <span
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-2xl",
@@ -86,7 +86,7 @@ export function RecurringRow({
           {formatMoney(mark?.amount ?? item.amount, item.currency)} · {hint}
         </span>
       </button>
-      <div className="flex shrink-0 gap-1.5">
+      <div className="col-start-2 flex shrink-0 gap-1.5">
         {!isKid && (
           <Button
             variant="outline"

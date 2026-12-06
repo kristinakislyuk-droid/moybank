@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Bitcoin, CandlestickChart, Landmark, Pickaxe, Plus, TrendingDown, TrendingUp, ArrowUpRight } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bitcoin, CandlestickChart, FolderKanban, Landmark, Pencil, Pickaxe, Plus, TrendingDown, TrendingUp, ArrowUpRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { GoalCard } from "@/components/budget/Goals";
@@ -12,6 +12,11 @@ import { HoldingForm } from "@/components/budget/forms/HoldingForm";
 import { MiningAdd, MiningForm } from "@/components/budget/forms/MiningForm";
 import { StockForm } from "@/components/budget/forms/StockForm";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FormDrawer } from "@/components/budget/FormDrawer";
+import { FormError, useFormMutation } from "@/components/budget/forms/mutations";
+import { renameSection, sectionNamesQuery } from "@/lib/section-names";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
 import { useRates } from "@/hooks/use-rates";
@@ -26,7 +31,7 @@ import {
   type Mining,
   type Stock,
 } from "@/lib/data";
-import { convert, formatMoney, investmentIncome, investmentReturn, miningStats, miningBalance, positionValue, totalIn } from "@/lib/finance";
+import { convert, formatMoney, investmentIncome, investmentReturn, miningStats, miningBalance, miningInvested, positionValue, totalIn } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/savings")({
@@ -36,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/savings")({
       context.queryClient.ensureQueryData(holdingsQuery),
       context.queryClient.ensureQueryData(stocksQuery),
       context.queryClient.ensureQueryData(miningQuery),
+      context.queryClient.ensureQueryData(sectionNamesQuery),
     ]),
   head: () => ({
     meta: [
@@ -63,15 +69,17 @@ function Change({ profit, pct }: { profit: string; pct: number }) {
   );
 }
 
-function SubHead({ icon: Icon, title, onAdd, addLabel }: { icon: typeof Pickaxe; title: string; onAdd: () => void; addLabel: string }) {
+function SubHead({ icon: Icon, title, onAdd, addLabel, onRename }: { icon: typeof Pickaxe; title: string; onAdd: () => void; addLabel: string; onRename: () => void }) {
   return (
-    <div className="mt-4 flex items-center justify-between px-1">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-        <Icon className="size-4" /> {title}
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-1">
+      <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+        <Icon className="size-4 shrink-0" /> <span className="min-w-0">{title}</span>
       </h3>
+      <div className="flex shrink-0 items-center gap-1"><Button variant="ghost" size="icon" aria-label={`Переименовать ${title}`} title="Переименовать раздел" onClick={onRename}><Pencil /></Button>
       <Button variant="ghost" size="sm" onClick={onAdd} aria-label={addLabel}>
         <Plus /> Добавить
       </Button>
+      </div>
     </div>
   );
 }
@@ -81,6 +89,10 @@ function SavingsPage() {
   const { data: holdings } = useSuspenseQuery(holdingsQuery);
   const { data: stocks } = useSuspenseQuery(stocksQuery);
   const { data: mining } = useSuspenseQuery(miningQuery);
+  const { data: sectionNames } = useSuspenseQuery(sectionNamesQuery);
+  const [renaming, setRenaming] = useState<"mining" | "stocks" | null>(null);
+  const [sectionName, setSectionName] = useState("");
+  const rename = useFormMutation("section-names", async () => { if (!renaming) return; if (!sectionName.trim()) throw new FormError("Введите название раздела"); await renameSection(renaming, sectionName); }, "Раздел переименован", () => setRenaming(null));
   const {
     data: quotesResult,
     isLoading: quotesLoading,
@@ -97,7 +109,7 @@ function SavingsPage() {
   const stockEditor = useEditor<Stock>();
   const miningEditor = useEditor<Mining>();
   const [mineAdd, setMineAdd] = useState<Mining | null>(null);
-  const [mineMode, setMineMode] = useState<"add" | "withdraw" | "return">("add");
+  const [mineMode, setMineMode] = useState<"add" | "withdraw" | "return" | "buy">("add");
 
   const cushions = goals.filter((g) => g.kind === "cushion");
   const savings = holdings.filter((h) => h.kind === "savings");
@@ -108,7 +120,7 @@ function SavingsPage() {
   const stockCost = stocks.reduce((sum, s) => sum + (s.avg_price != null ? s.avg_price * s.quantity : 0), 0);
   const stockCostKnown = stocks.length > 0 && stocks.every((s) => s.avg_price != null);
   const allPriced = stocks.length > 0 && stocks.every((s) => quotes[s.ticker]?.price != null);
-  const minedBtc = mining.reduce((s, m) => s + miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc), 0);
+  const minedBtc = mining.reduce((s, m) => s + miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc, m.purchased_btc), 0);
 
   const totals = useMemo(() => {
     if (!rates) return null;
@@ -129,6 +141,7 @@ function SavingsPage() {
 
   return (
     <main className="mt-5 grid grid-cols-1 gap-6">
+      <Button asChild variant="outline"><Link to="/projects"><FolderKanban /> Проекты</Link></Button>
       <TotalCard title="Всего накоплено" value={totals?.all ?? null} currency={currency} onCurrency={chooseCurrency} note={note}>
         <div className="grid grid-cols-3 gap-2">
           <TotalPill label="Подушка" value={totals ? formatMoney(totals.c, currency) : "…"} />
@@ -210,15 +223,15 @@ function SavingsPage() {
           </ul>
         )}
 
-        <SubHead icon={Pickaxe} title="Майнинг биткоина" onAdd={miningEditor.openNew} addLabel="Добавить майнинг" />
+        <SubHead icon={Pickaxe} title={sectionNames.mining_title} onAdd={miningEditor.openNew} addLabel="Добавить майнинг" onRename={() => { setSectionName(sectionNames.mining_title); setRenaming("mining"); }} />
         <p className="mb-2 px-1 text-sm text-muted-foreground">Цена 1 BTC: <span className="font-semibold text-foreground">{rates ? formatMoney(convert(1, "BTC", "USD", rates), "USD") : "Курс недоступен"}</span></p>
         {mining.length === 0 ? (
           <EmptyHint text="Запишите, сколько вложено в оборудование в долларах, и добавляйте добытые биткоины — посчитаю, сколько они стоят сейчас." />
         ) : (
           <div className="grid gap-3">
             {mining.map((m) => {
-              const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc);
-              const st = rates ? miningStats(m.invested_usd, balance, rates) : null;
+              const balance = miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc, m.purchased_btc);
+              const st = rates ? miningStats(miningInvested(m.invested_usd, m.purchased_usd), balance, rates) : null;
               return (
                 <div key={m.id} className="rounded-3xl border bg-card p-4 shadow-card">
                   <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => miningEditor.openEdit(m)}>
@@ -230,14 +243,22 @@ function SavingsPage() {
                       {m.withdrawn_btc === m.returned_btc && st?.pct != null && <Change profit={formatMoney(Math.abs(st.profitUsd), "USD")} pct={st.pct} />}
                     </span>
                   </button>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
+                  <dl className="mt-3 grid summary-grid gap-2 text-center">
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Вложено</dt>
-                      <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{formatMoney(m.invested_usd, "USD")}</dd>
+                      <dd className="min-w-0 whitespace-normal text-sm font-semibold">{formatMoney(miningInvested(m.invested_usd, m.purchased_usd), "USD")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Всего добыто</dt>
                       <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{formatMoney(m.mined_btc, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">Всего куплено</dt>
+                      <dd className="text-sm font-semibold">{formatMoney(m.purchased_btc, "BTC")}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-secondary p-2.5">
+                      <dt className="text-[11px] text-muted-foreground">На покупку BTC</dt>
+                      <dd className="text-sm font-semibold">{formatMoney(m.purchased_usd, "USD")}</dd>
                     </div>
                     <div className="rounded-2xl bg-secondary p-2.5">
                       <dt className="text-[11px] text-muted-foreground">Всего снято</dt>
@@ -256,16 +277,17 @@ function SavingsPage() {
                       <dd className="min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold">{st ? formatMoney(st.valueUsd, "USD") : "…"}</dd>
                     </div>
                   </dl>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Button size="sm" variant="secondary" onClick={() => { setMineMode("add"); setMineAdd(m); }}>
                     <Pickaxe /> Записать добычу
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => { setMineMode("withdraw"); setMineAdd(m); }}>
                     <ArrowUpRight /> Записать снятие
                   </Button>
-                   <Button size="sm" variant="outline" className="col-span-2" onClick={() => { setMineMode("return"); setMineAdd(m); }}>
+                   <Button size="sm" variant="outline" onClick={() => { setMineMode("return"); setMineAdd(m); }}>
                      <Bitcoin /> Вернуть снятый биткоин
                    </Button>
+                   <Button size="sm" variant="outline" onClick={() => { setMineMode("buy"); setMineAdd(m); }}><Bitcoin /> Записать покупку BTC</Button>
                   </div>
                 </div>
               );
@@ -273,7 +295,7 @@ function SavingsPage() {
           </div>
         )}
 
-        <SubHead icon={CandlestickChart} title="Акции Мосбиржи" onAdd={stockEditor.openNew} addLabel="Добавить акции" />
+        <SubHead icon={CandlestickChart} title={sectionNames.stocks_title} onAdd={stockEditor.openNew} addLabel="Добавить акции" onRename={() => { setSectionName(sectionNames.stocks_title); setRenaming("stocks"); }} />
         {stocks.length === 0 ? (
           <EmptyHint text="Добавьте акции по тикеру — цены будут обновляться с Московской биржи." />
         ) : (
@@ -338,6 +360,7 @@ function SavingsPage() {
       <StockForm open={stockEditor.open} onOpenChange={stockEditor.setOpen} editing={stockEditor.editing} />
       <MiningForm open={miningEditor.open} onOpenChange={miningEditor.setOpen} editing={miningEditor.editing} />
       <MiningAdd item={mineAdd} initialMode={mineMode} onOpenChange={(o) => !o && setMineAdd(null)} />
+      <FormDrawer open={renaming != null} onOpenChange={(open) => { if (!open) setRenaming(null); }} title="Название раздела" onSubmit={() => rename.mutate()} saving={rename.isPending}><div className="grid min-w-0 gap-2"><Label htmlFor="section-name">Название</Label><Input id="section-name" value={sectionName} onChange={(e) => setSectionName(e.target.value)} maxLength={80} /></div></FormDrawer>
     </main>
   );
 }

@@ -6,6 +6,13 @@ import {
   investmentReturn,
   investmentIncome,
   investmentPrincipalAndIncome,
+  kidDisplayBuckets,
+  kidLoanTotal,
+  kidTotalCapital,
+  miningInvested,
+  monthlyAnalytics,
+  projectSummary,
+  stockPurchaseDebit,
   miningReturnAvailable,
   positionValue,
   monthRange,
@@ -172,6 +179,35 @@ describe("investment income", () => {
 import { addCoin, debtTotal, kidCapital, kidAvailable, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("buying bitcoin increases holdings and cost without changing mining production", () => {
+    expect(miningBalance(0.01, 0.004, 0.002, 0.003)).toBe(0.011);
+    expect(miningInvested(500, 180)).toBe(680);
+  });
+  it("outstanding child loans are shown separately while total capital retains the lent money", () => {
+    const entries = [{ amount: 1059, currency: "BYN" as const, usd_amount: null }, { amount: -200, currency: "BYN" as const, usd_amount: null }];
+    const loans = [{ amount: 200, currency: "BYN" as const, returned_on: null }, { amount: 100, currency: "BYN" as const, returned_on: "2026-12-06" }];
+    expect(kidLoanTotal(loans, "BYN", rates)).toBe(200);
+    expect(kidTotalCapital(entries, loans, "BYN", rates)).toBe(1059);
+    expect(kidDisplayBuckets(entries).notConverted).toEqual([{ amount: 859, currency: "BYN" }]);
+  });
+  it("child dollar loans are subtracted from the dollar bucket rather than the non-dollar bucket", () => {
+    expect(kidDisplayBuckets([{ amount: 1059, currency: "BYN", usd_amount: 353 }, { amount: -100, currency: "USD", usd_amount: null }])).toEqual({ notConverted: [], usd: 253 });
+  });
+  it("project earnings minus investments show profit or loss in one currency", () => {
+    expect(projectSummary([{ kind: "investment", amount: 1000, currency: "BYN" }, { kind: "income", amount: 500, currency: "USD" }], "BYN", rates)).toEqual({ invested: 1000, received: 1500, profit: 500 });
+    expect(projectSummary([{ kind: "investment", amount: 1000, currency: "BYN" }, { kind: "income", amount: 300, currency: "BYN" }], "BYN", rates).profit).toBe(-700);
+  });
+  it("analytics keeps six months including empty months and converts income and expense", () => {
+    const series = monthlyAnalytics([txn({ kind: "income", amount: 10, currency: "USD", occurred_on: "2026-12-06" }), txn({ amount: 5, occurred_on: "2026-12-06" })], "2026-12", "BYN", rates);
+    expect(series).toHaveLength(6);
+    expect(series[0]).toEqual({ month: "2026-07", income: 0, expense: 0, balance: 0 });
+    expect(series[5]).toEqual({ month: "2026-12", income: 30, expense: 5, balance: 25 });
+  });
+  it("stock purchase debit converts ruble cost into the chosen account currency", () => {
+    expect(stockPurchaseDebit(10, 300, "RUB", null)).toBe(3000);
+    expect(stockPurchaseDebit(10, 300, "BYN", rates)).toBe(109.5);
+    expect(stockPurchaseDebit(10, 300, "BYN", null)).toBeNull();
+  });
   it("returned bitcoin restores balance without increasing lifetime production", () => {
     expect(miningBalance(0.01, 0.004, 0.002)).toBe(0.008);
     expect(miningReturnAvailable(0.004, 0.002)).toBe(0.002);

@@ -18,7 +18,7 @@ import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
 import { useRates } from "@/hooks/use-rates";
 import { kidQuery, kidLoansQuery, marksQuery, recurringQuery, type KidCapitalEntry, type KidLoan, type RecurringItem } from "@/lib/data";
-import { currentMonth, formatMoney, kidCapital, shiftMonth, totalIn } from "@/lib/finance";
+import { currentMonth, formatMoney, kidDisplayBuckets, kidLoanTotal, kidTotalCapital, shiftMonth } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/kid")({
@@ -55,10 +55,10 @@ function KidPage() {
   const [returningLoan, setReturningLoan] = useState<KidLoan | null>(null);
 
   const items = recurring.filter((r) => r.kind === "kid");
-  const cap = useMemo(() => kidCapital(entries), [entries]);
+  const cap = useMemo(() => kidDisplayBuckets(entries), [entries]);
   const total = useMemo(
-    () => (rates ? totalIn([...cap.notConverted, { amount: cap.usd, currency: "USD" as const }], currency, rates) : null),
-    [rates, cap, currency],
+    () => (rates ? kidTotalCapital(entries, loans, currency, rates) : null),
+    [rates, entries, loans, currency],
   );
   const monthTitle = format(parseISO(`${month}-01`), "LLLL yyyy", { locale: ru });
   const notConvertedText = cap.notConverted.length ? cap.notConverted.map((x) => formatMoney(x.amount, x.currency)).join(" + ") : formatMoney(0, "BYN");
@@ -69,6 +69,7 @@ function KidPage() {
         <div className="grid grid-cols-2 gap-2.5">
           <TotalPill label="Ещё не в долларах" value={notConvertedText} />
           <TotalPill label="В долларах" value={formatMoney(cap.usd, "USD")} />
+          <TotalPill label="Дал в долг" value={rates ? formatMoney(kidLoanTotal(loans, currency, rates), currency) : "…"} />
         </div>
       </TotalCard>
       <Button variant="outline" onClick={() => { setExpenseEditing(null); setExpenseOpen(true); }}><ShoppingBag /> Записать расход Мишки</Button>
@@ -77,7 +78,6 @@ function KidPage() {
       <TransferDrawer open={transferOpen} onOpenChange={setTransferOpen} initialSource="kid" />
 
       {loans.length > 0 && <Section title="Должны Мишке">
-        {rates && <p className="mb-2 px-1 font-semibold">В долгах: {formatMoney(totalIn(loans.filter((loan) => !loan.returned_on), currency, rates), currency)}</p>}
         <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
           {loans.map((loan) => <li key={loan.id} className="grid gap-2 border-b px-4 py-3 last:border-b-0">
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
@@ -103,7 +103,6 @@ function KidPage() {
             size="icon"
             className="size-8"
             aria-label="Следующий месяц"
-            disabled={month === currentMonth()}
             onClick={() => setMonth(shiftMonth(month, 1))}
           >
             <ChevronRight />

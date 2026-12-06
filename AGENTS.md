@@ -50,6 +50,11 @@ use the editor.
 - Child purchases are negative `kid_capital` entries with category and date, saved via the user-scoped `save_kid_expense` RPC to validate available funds; they stay separate from household transactions to avoid counting purchases twice.
 - Child loans live in `kid_loans`; owner-checked atomic issue/return RPCs use the same per-user lock as purchases and create protected linked capital entries, so lending reduces spendable funds and repayment restores them without household transactions.
 - Shared multiline controls and global text-wrapping utilities keep labels and financial values readable without horizontal overflow; transfer selectors use the shared Select rather than native single-line selects.
-- Investment yield uses simple interest or fixed payments over explicitly entered periods, with received income stored separately; unpaid income is excluded from held-capital totals to avoid counting promises as cash.
-- Mining returns are cumulative and separate from lifetime withdrawals and production; all balance paths include returns so restoring withdrawn bitcoin never inflates production.
-- Child-to-savings transfers use the owner-scoped atomic transfer_kid_to_holding RPC with the child-capital per-user lock; linked debit entries are immutable so editing history cannot detach the credit.
+- Investment yield stays separate from held capital; explicit periods and received income avoid counting promises as cash.
+- Mining purchases and returns stay separate from production; finance.ts computes their combined balance and cost.
+- Child transfers use the per-user lock and an atomic owner RPC; immutable linked debits prevent detached credits.
+- The recycle bin archives DELETE snapshots; its RPC checks owner, tables and dependencies before atomic restoration.
+- Project ledgers stay separate from household transactions; finance.ts computes cash profit and child loan totals.
+- Paid plans update linked expenses atomically; chosen monthly copies start unpaid and future months remain accessible.
+- Section names use owner settings; analytics reads owner transactions and computes monthly series in finance.ts.
+- Stock purchases atomically debit a liquid source, add shares and one expense, and pay the selected matching plan.

@@ -93,10 +93,9 @@ export function WishForm({ open, onOpenChange, editing, defaultCurrency }: Props
   const del = useFormMutation(
     "wishes",
     async () => {
-      await removeRow("wishes", editing!.id);
-      if (editing?.image_path) void deleteWishPhoto(editing.image_path);
+      if (editing) await removeRow("wishes", editing.id);
     },
-    "Желание удалено",
+    "Желание перемещено в корзину",
     close,
   );
 

@@ -16,13 +16,13 @@ export function CategoryBreakdown({ items, currency }: { items: CategoryTotal[];
           const Icon = iconFor(c.category);
           return (
             <li key={c.category}>
-              <div className="flex items-center gap-3 text-sm">
-                <span className="grid size-8 place-items-center rounded-xl bg-expense-soft text-expense">
+              <div className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+                <span className="row-span-2 grid size-8 shrink-0 place-items-center rounded-xl bg-expense-soft text-expense">
                   <Icon className="size-4" />
                 </span>
-                <span className="flex-1 font-medium">{c.category}</span>
-                <span className="text-muted-foreground">{Math.round(c.share * 100)}%</span>
-                <span className="min-w-[88px] text-right font-semibold">{formatMoney(c.total, currency)}</span>
+                <span className="min-w-0 font-medium">{c.category}</span>
+                <span className="shrink-0 text-muted-foreground">{Math.round(c.share * 100)}%</span>
+                <span className="col-span-2 col-start-2 min-w-0 font-semibold">{formatMoney(c.total, currency)}</span>
               </div>
               <div className="ml-11 mt-1.5 h-1.5 rounded-full bg-muted">
                 <div className="h-full rounded-full bg-expense" style={{ width: `${Math.max(c.share * 100, 3)}%` }} />
@@ -65,7 +65,7 @@ export function TransactionList({ txns, onEdit }: { txns: Txn[]; onEdit: (t: Txn
                     <button
                       type="button"
                       onClick={() => onEdit(t)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60"
+                      className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-muted/60"
                     >
                       <span
                         className={cn(
@@ -79,7 +79,7 @@ export function TransactionList({ txns, onEdit }: { txns: Txn[]; onEdit: (t: Txn
                         <span className="block font-semibold">{t.category}</span>
                         {t.note && <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-sm text-muted-foreground">{t.note}</span>}
                       </span>
-                      <span className={cn("font-semibold", income ? "text-income" : "text-foreground")}>
+                      <span className={cn("col-start-2 min-w-0 font-semibold", income ? "text-income" : "text-foreground")}>
                         {income ? "+" : "−"}
                         {formatMoney(t.amount, t.currency)}
                       </span>

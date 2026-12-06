@@ -4,6 +4,7 @@ import type { TablesInsert } from "@/integrations/supabase/types";
 import { isCurrency, type Currency, type TxnKind, type YieldPeriod } from "./finance";
 import { MOEX_REFRESH_MS } from "./moex";
 import { getMoexQuotes } from "./moex.functions";
+import { plannedCopies } from "./planned";
 
 const cur = (c: string): Currency => (isCurrency(c) ? c : "BYN");
 
@@ -288,15 +289,17 @@ export interface Mining {
   mined_btc: number;
   withdrawn_btc: number;
   returned_btc: number;
+  purchased_btc: number;
+  purchased_usd: number;
   note: string | null;
 }
 
 export const miningQuery = queryOptions({
   queryKey: ["mining"],
   queryFn: async (): Promise<Mining[]> => {
-    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, returned_btc, note").order("created_at");
+    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, returned_btc, purchased_btc, purchased_usd, note").order("created_at");
     if (error) throw error;
-    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc), returned_btc: Number(r.returned_btc) }));
+    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc), returned_btc: Number(r.returned_btc), purchased_btc: Number(r.purchased_btc), purchased_usd: Number(r.purchased_usd) }));
   },
 });
 
@@ -306,6 +309,9 @@ export const setMined = (id: string, mined: number) =>
   check(supabase.from("mining").update({ mined_btc: mined }).eq("id", id));
 export const recordMining = (id: string, amount: number, kind: "add" | "withdraw" | "return") =>
   check(supabase.rpc("record_mining", { p_id: id, p_amount: amount, p_kind: kind }));
+
+export const buyMiningBitcoin = (id: string, btc: number, usd: number) =>
+  check(supabase.rpc("buy_mining_bitcoin", { p_id: id, p_btc: btc, p_usd: usd }));
 
 /* ---------- Custom categories ---------- */
 
@@ -357,8 +363,8 @@ export function plannedQuery(month: string) {
   });
 }
 
-export const savePlanned = (v: TablesInsert<"planned_payments">, id?: string) =>
-  check(id ? supabase.from("planned_payments").update(v).eq("id", id) : supabase.from("planned_payments").insert(v));
+export const savePlanned = (v: { month: string; title: string; amount: number; currency: Currency; category: string }, id?: string) =>
+  check(id ? supabase.rpc("edit_planned_payment", { p_id: id, p_amount: v.amount, p_currency: v.currency, p_title: v.title, p_category: v.category }) : supabase.from("planned_payments").insert(v));
 
 function dayInMonth(month: string): string {
   const now = new Date();
@@ -390,13 +396,10 @@ export async function togglePlannedPaid(p: PlannedPayment) {
 }
 
 /** Copies last month's mandatory payments into this month (unpaid). */
-export async function copyPlanned(from: PlannedPayment[], month: string) {
-  if (!from.length) return;
-  await check(
-    supabase.from("planned_payments").insert(
-      from.map((p) => ({ month, title: p.title, amount: p.amount, currency: p.currency, category: p.category })),
-    ),
-  );
+export async function copyPlanned(from: PlannedPayment[], month: string, selectedIds: string[] = from.map((p) => p.id)) {
+  const rows = plannedCopies(from, selectedIds, month);
+  if (!rows.length) return;
+  await check(supabase.from("planned_payments").insert(rows));
 }
 
 /* ---------- Monthly payments: planned income and Mishka's money ---------- */

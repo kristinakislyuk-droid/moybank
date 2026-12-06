@@ -163,7 +163,7 @@ function WishesPage() {
         {active.length === 0 ? (
           <EmptyHint text="Запишите, о чём мечтаете, и добавьте фото — так проще копить и не тратить на лишнее." />
         ) : (
-          <ul className="grid grid-cols-2 gap-3">{active.map(card)}</ul>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">{active.map(card)}</ul>
         )}
       </Section>
 

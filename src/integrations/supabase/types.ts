@@ -273,6 +273,8 @@ export type Database = {
           mined_btc: number
           name: string
           note: string | null
+          purchased_btc: number
+          purchased_usd: number
           returned_btc: number
           user_id: string
           withdrawn_btc: number
@@ -285,6 +287,8 @@ export type Database = {
           mined_btc?: number
           name: string
           note?: string | null
+          purchased_btc?: number
+          purchased_usd?: number
           returned_btc?: number
           user_id?: string
           withdrawn_btc?: number
@@ -296,6 +300,8 @@ export type Database = {
           mined_btc?: number
           name?: string
           note?: string | null
+          purchased_btc?: number
+          purchased_usd?: number
           returned_btc?: number
           user_id?: string
           withdrawn_btc?: number
@@ -338,6 +344,76 @@ export type Database = {
           month?: string
           title?: string
           transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          kind: string
+          note: string | null
+          occurred_on: string
+          project_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind: string
+          note?: string | null
+          occurred_on?: string
+          project_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          occurred_on?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
           user_id?: string
         }
         Relationships: []
@@ -427,6 +503,34 @@ export type Database = {
           },
         ]
       }
+      recycle_bin: {
+        Row: {
+          deleted_at: string
+          id: string
+          record_id: string
+          snapshot: NonNullable<Json>
+          table_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          id?: string
+          record_id: string
+          snapshot: NonNullable<Json>
+          table_name: string
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          id?: string
+          record_id?: string
+          snapshot?: NonNullable<Json>
+          table_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       savings_goals: {
         Row: {
           created_at: string
@@ -464,12 +568,36 @@ export type Database = {
         }
         Relationships: []
       }
+      section_settings: {
+        Row: {
+          mining_title: string
+          stocks_title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          mining_title?: string
+          stocks_title?: string
+          user_id?: string
+        }
+        Update: {
+          mining_title?: string
+          stocks_title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       stocks: {
         Row: {
           avg_price: number | null
           created_at: string
           id: string
           name: string | null
+          purchase_currency: string | null
+          purchase_debit: number | null
+          purchase_source_id: string | null
+          purchase_source_kind: string | null
+          purchase_transaction_id: string | null
           quantity: number
           ticker: string
           user_id: string
@@ -480,6 +608,11 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string | null
+          purchase_currency?: string | null
+          purchase_debit?: number | null
+          purchase_source_id?: string | null
+          purchase_source_kind?: string | null
+          purchase_transaction_id?: string | null
           quantity: number
           ticker: string
           user_id?: string
@@ -489,6 +622,11 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string | null
+          purchase_currency?: string | null
+          purchase_debit?: number | null
+          purchase_source_id?: string | null
+          purchase_source_kind?: string | null
+          purchase_transaction_id?: string | null
           quantity?: number
           ticker?: string
           user_id?: string
@@ -583,6 +721,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      buy_mining_bitcoin: {
+        Args: { p_btc: number; p_id: string; p_usd: number }
+        Returns: undefined
+      }
+      edit_planned_payment: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_currency: string
+          p_id: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       issue_kid_loan: {
         Args: {
           p_amount: number
@@ -594,8 +746,32 @@ export type Database = {
         }
         Returns: string
       }
+      purchase_stock: {
+        Args: {
+          p_category: string
+          p_date: string
+          p_debit: number
+          p_name: string
+          p_planned_id?: string
+          p_price: number
+          p_quantity: number
+          p_source_id: string
+          p_source_kind: string
+          p_ticker: string
+        }
+        Returns: string
+      }
       record_mining: {
         Args: { p_amount: number; p_id: string; p_kind: string }
+        Returns: undefined
+      }
+      rename_investment_section: {
+        Args: { p_name: string; p_section: string }
+        Returns: undefined
+      }
+      restore_deleted_record: { Args: { p_id: string }; Returns: undefined }
+      restore_deleted_snapshot: {
+        Args: { p_depth: number; p_id: string }
         Returns: undefined
       }
       return_kid_loan: {

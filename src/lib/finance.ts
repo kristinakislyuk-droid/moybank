@@ -194,6 +194,14 @@ export function positionValue(quantity: number, price: number | null): number | 
   return Math.round(quantity * price * 100) / 100;
 }
 
+export function stockPurchaseDebit(quantity: number, rubPrice: number, currency: Currency, rates: Rates | null): number | null {
+  if (!Number.isFinite(quantity) || !Number.isFinite(rubPrice) || quantity <= 0 || rubPrice <= 0) return null;
+  const cost = positionValue(quantity, rubPrice);
+  if (cost == null || (currency !== "RUB" && !rates)) return null;
+  const precision = 10 ** CURRENCY_DECIMALS[currency];
+  return Math.round((currency === "RUB" ? cost : rates ? convert(cost, "RUB", currency, rates) : 0) * precision) / precision;
+}
+
 /** What a borrower must return: the loan plus a one-time interest percent. */
 export function debtTotal(amount: number, interestPct: number | null): number {
   if (interestPct == null || interestPct <= 0) return amount;
@@ -206,8 +214,12 @@ export function validDebtDates(issuedOn: string, returnedOn: string): boolean {
 }
 
 /** Lifetime mining production is retained; only the unwithdrawn balance is held. */
-export function miningBalance(minedBtc: number, withdrawnBtc: number, returnedBtc = 0): number {
-  return round8(Math.max(0, minedBtc - withdrawnBtc + returnedBtc));
+export function miningBalance(minedBtc: number, withdrawnBtc: number, returnedBtc = 0, purchasedBtc = 0): number {
+  return round8(Math.max(0, minedBtc + purchasedBtc - withdrawnBtc + returnedBtc));
+}
+
+export function miningInvested(equipmentUsd: number, purchasedUsd: number): number {
+  return round2(equipmentUsd + purchasedUsd);
 }
 
 export function miningReturnAvailable(withdrawnBtc: number, returnedBtc: number): number {
@@ -250,6 +262,36 @@ export function kidAvailable(entries: KidEntry[], currency: Currency): number {
   const amount = (cap.notConverted.find((entry) => entry.currency === currency)?.amount ?? 0) + (currency === "USD" ? cap.usd : 0);
   const precision = 10 ** CURRENCY_DECIMALS[currency];
   return Math.round(amount * precision) / precision;
+}
+
+/** Outstanding child loans are assets, not spendable money. */
+export function kidLoanTotal(loans: { amount: number; currency: Currency; returned_on: string | null }[], currency: Currency, rates: Rates): number {
+  return totalIn(loans.filter((loan) => loan.returned_on == null), currency, rates);
+}
+
+export function kidTotalCapital(entries: KidEntry[], loans: { amount: number; currency: Currency; returned_on: string | null }[], currency: Currency, rates: Rates): number {
+  const cap = kidCapital(entries);
+  return totalIn([...cap.notConverted, { amount: cap.usd, currency: "USD" }, { amount: kidLoanTotal(loans, currency, rates), currency }], currency, rates);
+}
+
+export function kidDisplayBuckets(entries: KidEntry[]) {
+  const cap = kidCapital(entries);
+  return { notConverted: cap.notConverted.filter((item) => item.currency !== "USD"), usd: kidAvailable(entries, "USD") };
+}
+
+/** Project cash result: all money received minus all money invested. */
+export function projectSummary(entries: { amount: number; currency: Currency; kind: "investment" | "income" }[], currency: Currency, rates: Rates) {
+  const invested = totalIn(entries.filter((entry) => entry.kind === "investment"), currency, rates);
+  const received = totalIn(entries.filter((entry) => entry.kind === "income"), currency, rates);
+  const precision = 10 ** CURRENCY_DECIMALS[currency];
+  return { invested, received, profit: Math.round((received - invested) * precision) / precision };
+}
+
+export function monthlyAnalytics(txns: Txn[], endMonth: string, currency: Currency, rates: Rates) {
+  return Array.from({ length: 6 }, (_, index) => {
+    const month = shiftMonth(endMonth, index - 5);
+    return { month, ...summarize(txns.filter((txn) => txn.occurred_on.startsWith(month)), currency, rates) };
+  });
 }
 
 export interface PlannedItem {

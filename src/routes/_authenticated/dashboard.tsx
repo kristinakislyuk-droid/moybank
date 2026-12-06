@@ -1,8 +1,8 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, FileDown, Plus } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, FileDown, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { FabSlot } from "@/components/budget/AppNav";
@@ -75,7 +75,6 @@ function Dashboard() {
   const monthDate = parseISO(`${month}-01`);
   const monthTitle = format(monthDate, "LLLL yyyy", { locale: ru });
   const monthGenitive = format(monthDate, "LLLL", { locale: ru });
-  const isCurrent = month === currentMonth();
 
   const ratesNote = ratesLoading
     ? "Загружаю курсы Нацбанка…"
@@ -90,7 +89,7 @@ function Dashboard() {
 
   return (
     <main>
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -99,12 +98,11 @@ function Dashboard() {
         >
           <ChevronLeft />
         </Button>
-        <h1 className="font-display text-lg font-semibold capitalize">{monthTitle}</h1>
+        <h1 className="min-w-0 text-center font-display text-lg font-semibold capitalize">{monthTitle}</h1>
         <Button
           variant="ghost"
           size="icon"
           aria-label="Следующий месяц"
-          disabled={isCurrent}
           onClick={() => navigate({ search: { month: shiftMonth(month, 1) } })}
         >
           <ChevronRight />
@@ -128,6 +126,7 @@ function Dashboard() {
         <Button variant="outline" className="-mt-2" onClick={() => setExportOpen(true)}>
           <FileDown /> Скачать отчёт
         </Button>
+        <Button asChild variant="outline"><Link to="/analytics" search={{ month }}><BarChart3 /> Аналитика</Link></Button>
 
         <MonthPlan month={month} currency={currency} rates={rates} />
 

@@ -70,7 +70,7 @@ function DebtsPage() {
   const row = (d: Debt) => {
     const overdue = !d.is_settled && d.due_date != null && isBefore(parseISO(d.due_date), today);
     return (
-      <li key={d.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
+      <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b px-4 py-3 last:border-b-0">
         <button type="button" onClick={() => editor.openEdit(d)} className="min-w-0 flex-1 text-left">
           <span className={cn("block min-w-0 whitespace-normal [overflow-wrap:anywhere] font-semibold", d.is_settled && "text-muted-foreground line-through")}>{d.person}</span>
           <span className={cn("block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs", overdue ? "font-semibold text-expense" : "text-muted-foreground")}>
@@ -82,7 +82,7 @@ function DebtsPage() {
           {d.issued_on && <span className="block text-xs text-muted-foreground">Выдано: {format(parseISO(d.issued_on), "d MMMM yyyy", { locale: ru })}</span>}
           {d.returned_on && <span className="block text-xs text-income">Возвращено: {format(parseISO(d.returned_on), "d MMMM yyyy", { locale: ru })}</span>}
         </button>
-        <span className="text-right">
+        <span className="col-start-1 row-start-2 min-w-0">
           <span
             className={cn(
               "block font-semibold",
@@ -100,6 +100,7 @@ function DebtsPage() {
         <Button
           variant="outline"
           size="icon"
+          className="col-start-2 row-span-2 row-start-1 shrink-0"
           aria-label={d.is_settled ? "Открыть снова" : d.direction === "owed_to_me" ? "Мне вернули" : "Я вернула"}
           onClick={() => d.is_settled ? settle.mutate(d) : setReturning(d)}
         >

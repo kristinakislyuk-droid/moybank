@@ -12,6 +12,12 @@ const holdings = [
 ];
 
 describe("money transfers", () => {
+  it("allows moving money from one own savings account to another", () => {
+    const accounts = transferAccounts([], [...holdings, { id: "card", name: "Карта", amount: 100, currency: "BYN", kind: "savings" }]);
+    const source = accounts.find((account) => account.id === "bank");
+    if (!source) throw new Error("Expected savings source");
+    expect(transferDestinations(accounts, source).map((account) => account.id)).toEqual(["card"]);
+  });
   it("offers child money as a source for the owner's savings in the same currency", () => {
     const accounts = transferAccounts(goals, holdings, [{ amount: 1059, currency: "BYN", usd_amount: null }, { amount: -59, currency: "BYN", usd_amount: null }]);
     const source = accounts.find((account) => account.kind === "kid");
