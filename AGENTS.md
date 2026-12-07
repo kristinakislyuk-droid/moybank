@@ -58,3 +58,4 @@ use the editor.
 - Paid plans update linked expenses atomically; chosen monthly copies start unpaid and future months remain accessible.
 - Section names use owner settings; analytics uses owner-scoped ledgers with pure calculations in finance.ts and shared AnalyticsCharts views. Historical trends use recorded dates only; investment valuations stay current snapshots because price history is not stored.
 - Stock purchases atomically debit a liquid source, add shares and one expense, and pay the selected matching plan.
+- Passkeys use SimpleWebAuthn with required user verification, origin/RP binding and atomically consumed database challenges; only verified assertions can mint owner-scoped Auth sessions, and biometric material never leaves the authenticator.

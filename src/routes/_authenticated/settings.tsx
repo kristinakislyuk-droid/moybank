@@ -9,15 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { categoriesQuery, removeRow } from "@/lib/data";
+import { PasskeySettings } from "@/components/budget/PasskeySettings";
+import { passkeysQuery } from "@/lib/passkeys";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(categoriesQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(categoriesQuery), context.queryClient.ensureQueryData(passkeysQuery)]),
   head: () => ({
     meta: [
       { title: "Настройки — Банк" },
-      { name: "description", content: "Пароль для входа и выход из аккаунта." },
+      { name: "description", content: "Пароль, биометрический вход, ключи доступа и настройки личного Банка." },
       { property: "og:title", content: "Настройки — Банк" },
-      { property: "og:description", content: "Пароль для входа и выход из аккаунта." },
+      { property: "og:description", content: "Пароль, биометрический вход, ключи доступа и настройки личного Банка." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -85,6 +87,8 @@ function SettingsPage() {
       <h1 className="font-display text-2xl font-semibold">Настройки</h1>
       <Button asChild variant="outline" size="lg"><Link to="/trash"><Trash2 /> Корзина</Link></Button>
       {categories.length > 0 && <section className="grid min-w-0 gap-3"><h2 className="font-semibold">Мои категории</h2><ul className="divide-y rounded-lg border bg-card">{categories.map((category) => <li key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3"><span className="min-w-0">{category.name}</span><Button variant="ghost" size="icon" aria-label={`Удалить категорию ${category.name}`} onClick={() => removeCategory.mutate(category.id)} disabled={removeCategory.isPending}><Trash2 /></Button></li>)}</ul></section>}
+
+      <PasskeySettings />
 
       <section className="rounded-3xl border bg-card p-5 shadow-card">
         <div className="flex items-center gap-3">

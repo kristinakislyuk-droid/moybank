@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, Fingerprint, LockKeyhole } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { passwordSignIn } from "@/lib/auth.functions";
+import { beginPasskeySignIn, finishPasskeySignIn } from "@/lib/passkeys.functions";
+import { passkeyError, platformPasskeysAvailable } from "@/lib/passkeys";
 
 function safeRedirect(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -28,9 +30,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Вход — Банк" },
-      { name: "description", content: "Личный банк. Вход по паролю." },
+      { name: "description", content: "Личный банк. Вход по паролю или ключу доступа с биометрией." },
       { property: "og:title", content: "Вход — Банк" },
-      { property: "og:description", content: "Личный банк. Вход по паролю." },
+      { property: "og:description", content: "Личный банк. Вход по паролю или ключу доступа с биометрией." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -42,9 +44,12 @@ function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const signIn = useServerFn(passwordSignIn);
+  const beginBiometric = useServerFn(beginPasskeySignIn);
+  const finishBiometric = useServerFn(finishPasskeySignIn);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [biometric, setBiometric] = useState(false);
 
   const goNext = () => {
     const to = redirect && redirect.startsWith("/") && !redirect.startsWith("/auth") ? redirect : "/dashboard";
@@ -52,11 +57,25 @@ function AuthPage() {
   };
 
   useEffect(() => {
+    void platformPasskeysAvailable().then(setBiometric);
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) goNext();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function biometricSignIn() {
+    setBusy(true);
+    try {
+      const { startAuthentication } = await import("@simplewebauthn/browser");
+      const request = await beginBiometric();
+      const response = await startAuthentication({ optionsJSON: JSON.parse(request.options) });
+      const session = await finishBiometric({ data: { challengeId: request.challengeId, response } });
+      const { error } = await supabase.auth.setSession(session);
+      if (error) throw error;
+      goNext();
+    } catch (error) { toast.error(passkeyError(error)); } finally { setBusy(false); }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -126,6 +145,8 @@ function AuthPage() {
           {busy ? "Проверяю…" : "Войти"}
         </Button>
       </form>
+
+      {biometric && <Button variant="outline" size="lg" className="mt-3" disabled={busy} onClick={() => void biometricSignIn()}><Fingerprint /> Войти по биометрии</Button>}
 
       <div className="mt-auto pt-12 text-center">
         <p className="text-xs text-muted-foreground">Пароль ещё не задан или забыт?</p>

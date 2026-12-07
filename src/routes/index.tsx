@@ -44,8 +44,8 @@ function Index() {
 
       <section className="mt-12 grid items-center gap-12 md:mt-20 md:grid-cols-2">
         <div className="animate-rise">
-          <h1 className="font-display text-4xl font-semibold leading-[1.05] md:text-6xl">
-            Деньги под&nbsp;контролем.
+          <h1 className="min-w-0 whitespace-normal font-display text-3xl font-semibold leading-tight sm:text-4xl md:text-6xl">
+            Деньги под контролем.
             <span className="mt-2 block text-muted-foreground">Без таблиц.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-muted-foreground">

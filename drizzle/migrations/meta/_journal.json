@@ -120,6 +120,20 @@
       "when": 1796595312584,
       "tag": "0016_funded_stock_purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796637340927,
+      "tag": "0017_passkey_credentials",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796637559939,
+      "tag": "0018_passkey_request_limits",
+      "breakpoints": true
     }
   ]
 }

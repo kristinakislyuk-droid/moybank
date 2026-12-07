@@ -175,6 +175,7 @@
 @layer components {
   :where(main, header, [role="dialog"]) { overflow-wrap: normal; }
   :where(main, [role="dialog"]) .grid > * { min-width: 0; }
+  :where(main, header, [role="dialog"]) .flex > :not(svg) { min-width: 0; }
 }
 @layer utilities {
   :where(main, [role="dialog"]) [class*="line-clamp-"] {
@@ -200,4 +201,16 @@
 
 @utility summary-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+}
+
+/* Chart popovers must wrap too; Recharts otherwise forces one-line labels. */
+.recharts-default-tooltip,
+.recharts-tooltip-item,
+.recharts-tooltip-label,
+.recharts-legend-item {
+  white-space: normal !important;
+  max-width: 100%;
+}
+.recharts-tooltip-wrapper {
+  max-width: calc(100vw - 3rem);
 }

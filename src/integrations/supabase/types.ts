@@ -308,6 +308,74 @@ export type Database = {
         }
         Relationships: []
       }
+      passkey_challenges: {
+        Row: {
+          challenge: string
+          expires_at: string
+          id: string
+          kind: string
+          origin: string
+          request_key: string | null
+          rp_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          expires_at?: string
+          id?: string
+          kind: string
+          origin: string
+          request_key?: string | null
+          rp_id: string
+          user_id?: string | null
+        }
+        Update: {
+          challenge?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          origin?: string
+          request_key?: string | null
+          rp_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      passkey_credentials: {
+        Row: {
+          counter: number
+          created_at: string
+          id: string
+          name: string
+          public_key: string
+          rp_id: string
+          transports: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          counter?: number
+          created_at?: string
+          id: string
+          name?: string
+          public_key: string
+          rp_id: string
+          transports?: string[]
+          user_id: string
+        }
+        Update: {
+          counter?: number
+          created_at?: string
+          id?: string
+          name?: string
+          public_key?: string
+          rp_id?: string
+          transports?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
       planned_payments: {
         Row: {
           amount: number
