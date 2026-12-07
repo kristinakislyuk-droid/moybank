@@ -14,7 +14,7 @@ export const projectsQuery = queryOptions({ queryKey: ["projects", "list"], quer
 export const projectEntriesQuery = queryOptions({ queryKey: ["projects", "entries"], queryFn: async (): Promise<ProjectEntry[]> => {
   const { data, error } = await supabase.from("project_entries").select("*").order("occurred_on", { ascending: false }).order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((row) => ({ ...row, amount: Number(row.amount), currency: isCurrency(row.currency) ? row.currency : "BYN", kind: row.kind === "income" ? "income" : "investment" }));
+  return (data ?? []).map((row) => ({ ...row, amount: Number(row.amount), interest_pct: row.interest_pct == null ? null : Number(row.interest_pct), currency: isCurrency(row.currency) ? row.currency : "BYN", kind: row.kind === "income" ? "income" : "investment" }));
 } });
 
 async function check(query: PromiseLike<{ error: unknown }>) { const { error } = await query; if (error) throw error; }

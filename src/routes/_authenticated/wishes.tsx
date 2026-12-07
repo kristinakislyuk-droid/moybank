@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Coins, ExternalLink, Plus, Sparkles } from "lucide-react";
+import { Check, Coins, ExternalLink, ImagePlus, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -110,8 +110,8 @@ function WishesPage() {
         {w.image_url ? (
           <img src={w.image_url} alt={w.title} loading="lazy" className="aspect-square w-full object-cover" />
         ) : (
-          <span className="grid aspect-square w-full place-items-center bg-secondary text-muted-foreground">
-            <Sparkles className="size-8" />
+          <span className="flex aspect-square w-full flex-col items-center justify-center gap-2 bg-secondary text-muted-foreground">
+            <ImagePlus className="size-8" /><span className="text-sm font-medium">Добавить фото</span>
           </span>
         )}
         <span className="block p-3">

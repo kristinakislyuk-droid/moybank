@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { passwordSignIn } from "@/lib/auth.functions";
 import { beginPasskeySignIn, finishPasskeySignIn } from "@/lib/passkeys.functions";
-import { passkeyError, platformPasskeysAvailable } from "@/lib/passkeys";
+import { passkeyError, platformPasskeysAvailable, prepareAuthentication } from "@/lib/passkeys";
+import { usePreparedPasskey } from "@/hooks/use-prepared-passkey";
 
 function safeRedirect(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -50,6 +51,7 @@ function AuthPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [biometric, setBiometric] = useState(false);
+  const { prepared, error: biometricError, renew } = usePreparedPasskey(beginBiometric, prepareAuthentication, biometric);
 
   const goNext = () => {
     const to = redirect && redirect.startsWith("/") && !redirect.startsWith("/auth") ? redirect : "/dashboard";
@@ -57,7 +59,7 @@ function AuthPage() {
   };
 
   useEffect(() => {
-    void platformPasskeysAvailable().then(setBiometric);
+    if (window.top === window.self) void platformPasskeysAvailable().then(setBiometric);
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session) goNext();
     });
@@ -65,16 +67,15 @@ function AuthPage() {
   }, []);
 
   async function biometricSignIn() {
+    if (!prepared) return;
     setBusy(true);
     try {
-      const { startAuthentication } = await import("@simplewebauthn/browser");
-      const request = await beginBiometric();
-      const response = await startAuthentication({ optionsJSON: JSON.parse(request.options) });
-      const session = await finishBiometric({ data: { challengeId: request.challengeId, response } });
+      const response = await prepared.start();
+      const session = await finishBiometric({ data: { challengeId: prepared.challengeId, response } });
       const { error } = await supabase.auth.setSession(session);
       if (error) throw error;
       goNext();
-    } catch (error) { toast.error(passkeyError(error)); } finally { setBusy(false); }
+    } catch (error) { toast.error(passkeyError(error)); } finally { setBusy(false); renew(); }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -146,7 +147,8 @@ function AuthPage() {
         </Button>
       </form>
 
-      {biometric && <Button variant="outline" size="lg" className="mt-3" disabled={busy} onClick={() => void biometricSignIn()}><Fingerprint /> Войти по биометрии</Button>}
+      {biometric && <Button variant="outline" size="lg" className="mt-3" disabled={busy || !prepared} onClick={() => void biometricSignIn()}><Fingerprint />{!prepared && !biometricError ? "Подготовка биометрии…" : "Войти по биометрии"}</Button>}
+      {biometricError && <p className="mt-2 text-sm text-muted-foreground" role="status">{biometricError} <Button variant="link" size="sm" disabled={busy} onClick={renew}>Повторить</Button></p>}
 
       <div className="mt-auto pt-12 text-center">
         <p className="text-xs text-muted-foreground">Пароль ещё не задан или забыт?</p>

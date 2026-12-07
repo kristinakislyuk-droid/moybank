@@ -136,13 +136,14 @@ export function WishForm({ open, onOpenChange, editing, defaultCurrency }: Props
             </div>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => fileRef.current?.click()}
             className="flex h-24 items-center justify-center gap-2 rounded-2xl border border-dashed bg-card text-sm font-medium text-muted-foreground"
           >
             <ImagePlus className="size-5" /> Добавить фото
-          </button>
+          </Button>
         )}
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2">

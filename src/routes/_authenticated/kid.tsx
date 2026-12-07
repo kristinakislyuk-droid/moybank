@@ -14,11 +14,12 @@ import { KidExpenseForm } from "@/components/budget/forms/KidExpenseForm";
 import { KidLoanForm } from "@/components/budget/forms/KidLoanForm";
 import { TransferDrawer } from "@/components/budget/TransferDrawer";
 import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useDisplayCurrency } from "@/hooks/use-display-currency";
 import { useEditor } from "@/hooks/use-editor";
 import { useRates } from "@/hooks/use-rates";
 import { kidQuery, kidLoansQuery, marksQuery, recurringQuery, type KidCapitalEntry, type KidLoan, type RecurringItem } from "@/lib/data";
-import { currentMonth, formatMoney, kidDisplayBuckets, kidLoanTotal, kidTotalCapital, shiftMonth } from "@/lib/finance";
+import { currentMonth, formatMoney, kidDisplayBuckets, kidExpenseHistory, kidOperationMonths, kidLoanTotal, kidTotalCapital, shiftMonth } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/kid")({
@@ -27,9 +28,9 @@ export const Route = createFileRoute("/_authenticated/kid")({
   head: () => ({
     meta: [
       { title: "Капитал Мишки — Банк" },
-      { name: "description", content: "Капитал Мишки: поступления, покупки, выдача денег в долг и возвраты." },
+      { name: "description", content: "Капитал Мишки: поступления, расходы по месяцам, выдача денег в долг и возвраты." },
       { property: "og:title", content: "Капитал Мишки — Банк" },
-      { property: "og:description", content: "Капитал Мишки: поступления, покупки, выдача денег в долг и возвраты." },
+      { property: "og:description", content: "Капитал Мишки: поступления, расходы по месяцам, выдача денег в долг и возвраты." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -56,6 +57,8 @@ function KidPage() {
 
   const items = recurring.filter((r) => r.kind === "kid");
   const cap = useMemo(() => kidDisplayBuckets(entries), [entries]);
+  const expenseHistory = useMemo(() => kidExpenseHistory(entries), [entries]);
+  const operationMonths = useMemo(() => kidOperationMonths(entries), [entries]);
   const total = useMemo(
     () => (rates ? kidTotalCapital(entries, loans, currency, rates) : null),
     [rates, entries, loans, currency],
@@ -127,18 +130,38 @@ function KidPage() {
         <p className="mt-2 px-1 text-[11px] text-muted-foreground">Поставьте галочку, когда деньги пришли, — сумма сразу добавится в капитал.</p>
       </Section>
 
-      <Section title="История">
+      <Section title="Расходы по месяцам">
+        {expenseHistory.length === 0 ? <p className="py-3 text-sm text-muted-foreground">Расходов пока нет</p> :
+          <Accordion type="multiple" defaultValue={expenseHistory[0] ? [expenseHistory[0].month] : []} className="min-w-0 border-t">
+            {expenseHistory.map((group) => <AccordionItem key={group.month} value={group.month}>
+              <AccordionTrigger className="min-w-0 gap-3" aria-label={`Расходы за ${format(parseISO(`${group.month}-01`), "LLLL yyyy", { locale: ru })}`}>
+                <span className="grid min-w-0 gap-1"><span className="capitalize">{format(parseISO(`${group.month}-01`), "LLLL yyyy", { locale: ru })}</span><span className="text-xs font-normal text-muted-foreground">Покупок: {group.entries.length} · {group.totals.map((total) => formatMoney(total.amount, total.currency)).join(" + ")}</span></span>
+              </AccordionTrigger>
+              <AccordionContent><ul className="divide-y">{group.entries.map((entry) => <li key={entry.id}>
+                <Button variant="ghost" className="grid h-auto w-full min-w-0 grid-cols-[minmax(0,1fr)] justify-start gap-1 rounded-none px-1 py-3 text-left" onClick={() => { setExpenseEditing(entry); setExpenseOpen(true); }}>
+                  <span className="flex min-w-0 flex-wrap justify-between gap-2"><span>{entry.category ?? "Другое"}</span><span className="text-expense">{formatMoney(-entry.amount, entry.currency)}</span></span>
+                  <span className="text-xs font-normal text-muted-foreground">{format(parseISO(entry.occurred_on), "d MMMM yyyy", { locale: ru })}{entry.note ? ` · ${entry.note}` : ""}</span>
+                </Button>
+              </li>)}</ul></AccordionContent>
+            </AccordionItem>)}
+          </Accordion>}
+      </Section>
+
+      <Section title="Все операции">
         {entries.length === 0 ? (
           <EmptyHint text="Здесь появятся все поступления. Каждое можно отметить как переведённое в доллары." />
         ) : (
-          <ul className="overflow-hidden rounded-3xl border bg-card shadow-card">
-            {entries.map((e) => {
+          <Accordion type="multiple" defaultValue={operationMonths[0] ? [operationMonths[0].month] : []} className="min-w-0 border-t">
+            {operationMonths.map((group) => <AccordionItem key={group.month} value={group.month}>
+              <AccordionTrigger className="min-w-0 gap-3" aria-label={`Все операции за ${format(parseISO(`${group.month}-01`), "LLLL yyyy", { locale: ru })}`}><span className="grid min-w-0 gap-1"><span className="capitalize">{format(parseISO(`${group.month}-01`), "LLLL yyyy", { locale: ru })}</span><span className="text-xs font-normal text-muted-foreground">Операций: {group.entries.length}</span></span></AccordionTrigger>
+              <AccordionContent><ul className="divide-y">
+            {group.entries.map((e) => {
               const converted = e.usd_amount != null;
               return (
                 <li key={e.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
-                  <button type="button" disabled={e.loan_id != null || e.transfer_holding_id != null} onClick={() => { if (e.amount < 0) { setExpenseEditing(e); setExpenseOpen(true); } else entryEditor.openEdit(e); }} className="min-w-0 flex-1 text-left">
+                  <button type="button" disabled={e.loan_id != null || e.transfer_holding_id != null || e.external_transfer} onClick={() => { if (e.amount < 0) { setExpenseEditing(e); setExpenseOpen(true); } else entryEditor.openEdit(e); }} className="min-w-0 flex-1 text-left">
                     <span className={cn("block font-semibold", converted && "text-muted-foreground")}>{formatMoney(e.amount, e.currency)}</span>
-                    {e.transfer_holding_id ? <span className="block text-xs text-muted-foreground">Перевод на мой счёт</span> : e.loan_id ? <span className={cn("block text-xs", e.amount < 0 ? "text-expense" : "text-income")}>{e.amount < 0 ? "Выдача займа" : "Возврат займа"}</span> : e.amount < 0 && <span className="block text-xs text-expense">Расход · {e.category}</span>}
+                    {e.transfer_holding_id || e.external_transfer ? <span className="block text-xs text-muted-foreground">Перевод в другой раздел</span> : e.loan_id ? <span className={cn("block text-xs", e.amount < 0 ? "text-expense" : "text-income")}>{e.amount < 0 ? "Выдача займа" : "Возврат займа"}</span> : e.amount < 0 && <span className="block text-xs text-expense">Расход · {e.category}</span>}
                     <span className="block min-w-0 whitespace-normal [overflow-wrap:anywhere] text-xs text-muted-foreground">
                       {format(parseISO(e.occurred_on), "d MMMM yyyy", { locale: ru })}
                       {e.note ? ` · ${e.note}` : ""}
@@ -161,7 +184,9 @@ function KidPage() {
                 </li>
               );
             })}
-          </ul>
+              </ul></AccordionContent>
+            </AccordionItem>)}
+          </Accordion>
         )}
       </Section>
 

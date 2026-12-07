@@ -1,0 +1,2 @@
+ALTER TABLE public.recycle_bin DROP CONSTRAINT recycle_bin_table_name_check;
+ALTER TABLE public.recycle_bin ADD CONSTRAINT recycle_bin_table_name_check CHECK(table_name IN ('transactions','categories','planned_payments','recurring_items','recurring_marks','savings_goals','holdings','wishes','debts','stocks','mining','kid_capital','projects','project_entries','stock_dividends'));

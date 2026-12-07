@@ -73,6 +73,10 @@ export const finishPasskeyRegistration = createServerFn({ method: "POST" })
 export const beginPasskeySignIn = createServerFn({ method: "POST" })
   .handler(async () => {
     const { origin, rpID } = site();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { count, error } = await supabaseAdmin.from("passkey_credentials").select("id", { count: "exact", head: true }).eq("rp_id", rpID);
+    if (error) throw new Error("Не удалось проверить настройку биометрии");
+    if (!count) throw new Error("PASSKEY_NOT_CONFIGURED");
     const { generateAuthenticationOptions } = await import("@simplewebauthn/server");
     // Discoverable credentials: never expose an owner's credential IDs to signed-out visitors.
     const options = await generateAuthenticationOptions({ rpID, userVerification: passkeyVerification, timeout: 60_000 });

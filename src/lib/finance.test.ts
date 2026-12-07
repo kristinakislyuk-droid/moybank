@@ -7,20 +7,33 @@ import {
   investmentIncome,
   investmentPrincipalAndIncome,
   kidDisplayBuckets,
+  kidExpenseHistory,
+  kidOperationMonths,
   kidLoanTotal,
   kidTotalCapital,
   miningInvested,
+  bitcoinAveragePrice,
+  bitcoinLotValue,
+  miningAcquisitionPrices,
+  validMiningHistoryChange,
+  projectRepayment,
   monthlyAnalytics,
   debtAnalytics,
   projectAnalytics,
   investmentAnalytics,
   projectSummary,
   stockPurchaseDebit,
+  stockSaleQuantity,
   miningReturnAvailable,
   positionValue,
+  parseDividendNumber,
+  dividendExpectedPayment,
+  dividendReceivedTotal,
   monthRange,
   parseAmount,
   parseTransferAmount,
+  transferCredit,
+  parseProjectInterest,
   shiftMonth,
   summarize,
   totalIn,
@@ -43,12 +56,116 @@ const txn = (p: Partial<Txn>): Txn => ({
 });
 
 describe("currency conversion", () => {
+  it("credits coin transfers into dollar goals using the current rate", () => {
+    expect(transferCredit(30, "BYN", "USD", rates)).toBe(10);
+    expect(transferCredit(30, "BYN", "USD", { ...rates, USD: 2.5 })).toBe(12);
+  });
+  it("rounds transfer credits to cents or satoshis", () => {
+    expect(transferCredit(1, "BYN", "USD", rates)).toBe(0.33);
+    expect(transferCredit(1, "USD", "BTC", rates)).toBe(0.00001667);
+  });
+  it("blocks conversions without usable rates or a positive rounded credit", () => {
+    expect(transferCredit(1, "BYN", "USD", null)).toBeNull();
+    expect(transferCredit(1, "BYN", "USD", { ...rates, USD: 0 })).toBeNull();
+    expect(transferCredit(0.01, "BYN", "USD", rates)).toBeNull();
+    expect(transferCredit(1, "BYN", "BYN", null)).toBe(1);
+  });
   it("converts USD into BYN by the bank rate", () => {
     expect(convert(10, "USD", "BYN", rates)).toBe(30);
   });
 
   it("converts BYN into USD by the bank rate", () => {
     expect(convert(30, "BYN", "USD", rates)).toBe(10);
+  });
+});
+
+describe("recorded project interest", () => {
+  it("adds a one-time percentage to each investment's return amount", () => {
+    expect(projectRepayment([{ kind: "investment", amount: 1000, currency: "BYN", interest_pct: 10 }], "BYN", rates)).toEqual({ total: 1100, remaining: 1100 });
+  });
+  it("subtracts actual project receipts from what remains to be returned without a negative debt", () => {
+    expect(projectRepayment([{ kind: "investment", amount: 1000, currency: "BYN", interest_pct: 10 }, { kind: "income", amount: 300, currency: "BYN" }], "BYN", rates)).toEqual({ total: 1100, remaining: 800 });
+    expect(projectRepayment([{ kind: "income", amount: 300, currency: "BYN" }], "BYN", rates).remaining).toBe(0);
+  });
+  it("retains decimal percentages and zero without adding promised income to cash totals", () => {
+    expect(parseProjectInterest("12,5")).toBe(12.5);
+    expect(parseProjectInterest("0")).toBe(0);
+    const investment = { amount: 1000, currency: "BYN" as const, kind: "investment" as const, interest_pct: 12.5 };
+    expect(projectSummary([investment], "BYN", rates)).toEqual({ invested: 1000, received: 0, profit: -1000 });
+  });
+  it("rejects invalid or negative project percentages", () => {
+    expect(parseProjectInterest("-5")).toBeNull();
+    expect(parseProjectInterest("Infinity")).toBeNull();
+    expect(parseProjectInterest("")).toBeNull();
+  });
+});
+
+describe("child expenses by month", () => {
+  it("keeps deposits, purchases, loans, repayments and transfers in their recorded months", () => {
+    const groups = kidOperationMonths([
+      { occurred_on: "2026-11-10", type: "deposit" }, { occurred_on: "2026-12-03", type: "purchase" },
+      { occurred_on: "2026-12-01", type: "loan" }, { occurred_on: "2026-12-05", type: "repayment" },
+      { occurred_on: "2026-11-20", type: "transfer" },
+    ]);
+    expect(groups.map((group) => group.month)).toEqual(["2026-12", "2026-11"]);
+    expect(groups[0]?.entries.map((entry) => entry.type)).toEqual(["repayment", "purchase", "loan"]);
+    expect(groups[1]?.entries.map((entry) => entry.type)).toEqual(["transfer", "deposit"]);
+  });
+  const entry = (amount: number, occurred_on: string, currency: "BYN" | "USD" = "BYN") => ({ amount, occurred_on, currency, loan_id: null as string | null, transfer_holding_id: null as string | null });
+  it("groups purchases by their actual month with separate currency totals, newest first", () => {
+    const history = kidExpenseHistory([entry(-20, "2026-11-10"), entry(-59, "2026-12-01"), entry(-10.25, "2026-12-05"), entry(-5, "2026-12-03", "USD")]);
+    expect(history.map((group) => group.month)).toEqual(["2026-12", "2026-11"]);
+    expect(history[0]?.totals).toEqual([{ currency: "BYN", amount: 69.25 }, { currency: "USD", amount: 5 }]);
+    expect(history[0]?.entries.map((purchase) => purchase.occurred_on)).toEqual(["2026-12-05", "2026-12-03", "2026-12-01"]);
+  });
+  it("does not count deposits, loans or transfers as child purchases", () => {
+    expect(kidExpenseHistory([entry(1059, "2026-12-01"), { ...entry(-100, "2026-12-02"), loan_id: "loan" }, { ...entry(-200, "2026-12-03"), transfer_holding_id: "account" }, { ...entry(-50, "2026-12-04"), external_transfer: true }])).toEqual([]);
+  });
+});
+
+describe("stock dividend payments", () => {
+  it("converts a stock-funded transfer into the number of shares sold at the stated price", () => {
+    expect(stockSaleQuantity(100, 50)).toBe(2);
+    expect(stockSaleQuantity(100, null)).toBeNull();
+  });
+  it("suggests the payout from the historical quantity and per-share dividend in rubles", () => {
+    expect(dividendExpectedPayment(10, 35.4)).toBe(354);
+    expect(dividendExpectedPayment(7, 0.015)).toBe(0.11);
+  });
+  it("keeps fractional per-share amounts and rejects non-positive values", () => {
+    expect(parseDividendNumber("0,015")).toBe(0.015);
+    expect(parseDividendNumber("0")).toBeNull();
+    expect(parseDividendNumber("-5")).toBeNull();
+    expect(dividendExpectedPayment(0, 35.4)).toBeNull();
+  });
+  it("totals actual dividend receipts rather than suggested gross payments", () => {
+    expect(dividendReceivedTotal([{ amount: 307.98 }, { amount: 100 }])).toBe(407.98);
+  });
+});
+
+describe("bitcoin acquisition prices", () => {
+  const state = { mined_btc: 0.004, purchased_btc: 0.003, withdrawn_btc: 0.006, returned_btc: 0.001 };
+  it("rejects deleting production that is needed for previously recorded withdrawals", () => {
+    expect(validMiningHistoryChange(state, { kind: "add", btc: 0.004 }, null)).toBe(false);
+  });
+  it("rejects removing a withdrawal when returned bitcoin depends on it", () => {
+    expect(validMiningHistoryChange(state, { kind: "withdraw", btc: 0.006 }, null)).toBe(false);
+  });
+  it("allows editing production while the remaining history still has enough bitcoin", () => {
+    expect(validMiningHistoryChange(state, { kind: "add", btc: 0.004 }, { kind: "add", btc: 0.003 })).toBe(true);
+  });
+  it("combines historical mining quotes and purchase costs by their known BTC quantities", () => {
+    expect(miningAcquisitionPrices({ mined_btc: 0.004, priced_mined_btc: 0.003, mined_value_usd: 180, purchased_btc: 0.003, purchased_usd: 160 })).toEqual({ mined: 60000, purchased: 53333.33, combined: 56666.67, unpriced: 0.001 });
+  });
+  it("does not invent prices for old mining production", () => {
+    expect(miningAcquisitionPrices({ mined_btc: 0.5, priced_mined_btc: 0, mined_value_usd: 0, purchased_btc: 0, purchased_usd: 0 })).toEqual({ mined: null, purchased: null, combined: null, unpriced: 0.5 });
+  });
+  it("calculates purchase totals from bitcoin quantity and the price of one BTC", () => {
+    expect(bitcoinLotValue(0.002, 50000)).toBe(100);
+  });
+  it("weights average purchase prices by bitcoin quantity, not the number of purchases", () => {
+    expect(bitcoinAveragePrice(0.002 + 0.001, 100 + 60)).toBe(53333.33);
+    expect(bitcoinAveragePrice(0, 0)).toBeNull();
   });
 });
 

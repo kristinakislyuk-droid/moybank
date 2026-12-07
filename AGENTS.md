@@ -44,18 +44,19 @@ use the editor.
 - Wish photos live in the private `wish-photos` bucket under `<user_id>/…` and are shown through signed URLs.
 - Parse MOEX responses in the browser-safe `src/lib/moex.ts`; keep fetching in `getMoexQuotes` and retain query data on refresh failures so temporary outages do not erase valuations.
 - Money transfers call `public.transfer_money` through the browser client as the signed-in user; row locking and one database transaction keep the debit and destination credit atomic under RLS.
-- Transfer account selection lives in `src/lib/transfer.ts` and the shared drawer is available from the authenticated header; monetary validation stays in `finance.ts` to keep money rules testable.
-- Mining stores lifetime production and cumulative withdrawals separately; record changes through the user-scoped atomic `record_mining` RPC, and use `miningBalance` for current holdings and exports.
+- Transfer menus use transfer.ts; finance.ts validates prices/credits. financial-transfer.ts calls one owner-checked atomic RPC for account transfers, project payouts, stock sales and BTC withdrawals. Linked child debits and BTC withdrawals are immutable.
+- Mining stores lifetime production and withdrawals separately; use atomic owner RPCs and miningBalance for holdings. Priced production tracks historical USD/BTC quotes, separate from costs; average prices weight known BTC quantities and exclude unpriced history.
 - Debt issue and repayment dates are independent from the due date; closing a debt collects an editable repayment date, and historical unknown dates remain null.
-- Child purchases are negative `kid_capital` entries with category and date, saved via the user-scoped `save_kid_expense` RPC to validate available funds; they stay separate from household transactions to avoid counting purchases twice.
+- Child purchases are negative `kid_capital` entries with category and date, saved via the user-scoped `save_kid_expense` RPC to validate funds; they stay separate from household transactions. Monthly expense history uses finance.ts, excludes loans/transfers, and keeps currency totals separate.
 - Child loans live in `kid_loans`; owner-checked atomic issue/return RPCs use the same per-user lock as purchases and create protected linked capital entries, so lending reduces spendable funds and repayment restores them without household transactions.
 - Shared multiline controls and global text-wrapping utilities keep labels and financial values readable without horizontal overflow; transfer selectors use the shared Select rather than native single-line selects.
 - Investment yield stays separate from held capital; explicit periods and received income avoid counting promises as cash.
-- Mining purchases and returns stay separate from production; finance.ts computes their combined balance and cost.
+- Mining entries are an owner-RPC ledger; triggers recalculate totals and reject negative balances or excess returns. Old aggregates keep unknown dates; restoring a miner restores credits before withdrawals and returns.
 - Child transfers use the per-user lock and an atomic owner RPC; immutable linked debits prevent detached credits.
 - The recycle bin archives DELETE snapshots; its RPC checks owner, tables and dependencies before atomic restoration.
-- Project ledgers stay separate from household transactions; finance.ts computes cash profit and child loan totals.
+- Project ledgers stay separate from household transactions; finance.ts computes cash profit, child loans and one-time principal-plus-interest repayment totals. Promised repayment never counts as received cash.
 - Paid plans update linked expenses atomically; chosen monthly copies start unpaid and future months remain accessible.
 - Section names use owner settings; analytics uses owner-scoped ledgers with pure calculations in finance.ts and shared AnalyticsCharts views. Historical trends use recorded dates only; investment valuations stay current snapshots because price history is not stored.
 - Stock purchases atomically debit a liquid source, add shares and one expense, and pay the selected matching plan.
-- Passkeys use SimpleWebAuthn with required user verification, origin/RP binding and atomically consumed database challenges; only verified assertions can mint owner-scoped Auth sessions, and biometric material never leaves the authenticator.
+- Stock dividends keep historical ticker, quantity, per-share payout and actual ruble receipts in an owner-scoped ledger, separate from valuations and household transactions; deletes use the recycle bin.
+- Passkeys use SimpleWebAuthn with required verification, origin/RP binding and single-use challenges; verified assertions alone mint sessions. Prepare requests before the device gesture and require a top-level browser; biometric material stays on device.

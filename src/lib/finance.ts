@@ -137,6 +137,24 @@ export function parseTransferAmount(input: string, currency: Currency, balance: 
   return amount != null && amount <= balance ? amount : null;
 }
 
+/** Credit a transfer at current BYN-per-unit rates, rounded to the destination precision. */
+export function transferCredit(amount: number, from: Currency, to: Currency, rates: Rates | null): number | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (from !== to && (!rates || !Number.isFinite(rates[from]) || !Number.isFinite(rates[to]) || rates[from] <= 0 || rates[to] <= 0)) return null;
+  const precision = 10 ** CURRENCY_DECIMALS[to];
+  const value = from === to ? amount : rates ? convert(amount, from, to, rates) : 0;
+  const rounded = Math.round(value * precision) / precision;
+  return Number.isFinite(rounded) && rounded > 0 ? rounded : null;
+}
+
+/** Optional project investment percentage, recorded without inferring a yield period. */
+export function parseProjectInterest(input: string): number | null {
+  const cleaned = input.trim().replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 /** Sum of amounts in mixed currencies, converted into one. */
 export function totalIn(
   items: { amount: number; currency: Currency }[],
@@ -194,12 +212,37 @@ export function positionValue(quantity: number, price: number | null): number | 
   return Math.round(quantity * price * 100) / 100;
 }
 
+/** Historical share quantity and per-share payouts retain fractional precision. */
+export function parseDividendNumber(input: string): number | null {
+  const cleaned = input.replace(/[\s\u00a0]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Suggested ruble payout; the actual received amount is recorded independently. */
+export function dividendExpectedPayment(quantity: number, perShare: number): number | null {
+  if (!Number.isFinite(quantity) || !Number.isFinite(perShare) || quantity <= 0 || perShare <= 0) return null;
+  const amount = round2(quantity * perShare);
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+export function dividendReceivedTotal(entries: { amount: number }[]): number {
+  return round2(entries.reduce((sum, entry) => sum + entry.amount, 0));
+}
+
 export function stockPurchaseDebit(quantity: number, rubPrice: number, currency: Currency, rates: Rates | null): number | null {
   if (!Number.isFinite(quantity) || !Number.isFinite(rubPrice) || quantity <= 0 || rubPrice <= 0) return null;
   const cost = positionValue(quantity, rubPrice);
   if (cost == null || (currency !== "RUB" && !rates)) return null;
   const precision = 10 ** CURRENCY_DECIMALS[currency];
   return Math.round((currency === "RUB" ? cost : rates ? convert(cost, "RUB", currency, rates) : 0) * precision) / precision;
+}
+
+export function stockSaleQuantity(rubles: number, price: number | null): number | null {
+  if (price == null || !Number.isFinite(price) || price <= 0 || !Number.isFinite(rubles) || rubles <= 0) return null;
+  const quantity = round8(rubles / price);
+  return quantity > 0 ? quantity : null;
 }
 
 /** What a borrower must return: the loan plus a one-time interest percent. */
@@ -220,6 +263,42 @@ export function miningBalance(minedBtc: number, withdrawnBtc: number, returnedBt
 
 export function miningInvested(equipmentUsd: number, purchasedUsd: number): number {
   return round2(equipmentUsd + purchasedUsd);
+}
+
+/** Quantity-weighted acquisition price; withdrawals do not invent a new historical price. */
+export function bitcoinAveragePrice(btc: number, usd: number): number | null {
+  if (!Number.isFinite(btc) || !Number.isFinite(usd) || btc <= 0 || usd < 0) return null;
+  const price = round2(usd / btc);
+  return Number.isFinite(price) ? price : null;
+}
+
+export function bitcoinLotValue(btc: number, price: number): number | null {
+  if (!Number.isFinite(btc) || !Number.isFinite(price) || btc <= 0 || price <= 0) return null;
+  const value = round2(btc * price);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export function miningAcquisitionPrices(value: { mined_btc: number; priced_mined_btc: number; mined_value_usd: number; purchased_btc: number; purchased_usd: number }) {
+  return {
+    mined: bitcoinAveragePrice(value.priced_mined_btc, value.mined_value_usd),
+    purchased: bitcoinAveragePrice(value.purchased_btc, value.purchased_usd),
+    combined: bitcoinAveragePrice(value.priced_mined_btc + value.purchased_btc, value.mined_value_usd + value.purchased_usd),
+    unpriced: round8(Math.max(0, value.mined_btc - value.priced_mined_btc)),
+  };
+}
+
+export function validMiningHistoryChange(state: { mined_btc: number; purchased_btc: number; withdrawn_btc: number; returned_btc: number }, oldEntry: { kind: "add" | "buy" | "withdraw" | "return"; btc: number } | null, newEntry: { kind: "add" | "buy" | "withdraw" | "return"; btc: number } | null): boolean {
+  const totals = { add: state.mined_btc, buy: state.purchased_btc, withdraw: state.withdrawn_btc, return: state.returned_btc };
+  if (oldEntry) totals[oldEntry.kind] = round8(totals[oldEntry.kind] - oldEntry.btc);
+  if (newEntry) totals[newEntry.kind] = round8(totals[newEntry.kind] + newEntry.btc);
+  return Object.values(totals).every((value) => Number.isFinite(value) && value >= 0) && totals.return <= totals.withdraw && round8(totals.add + totals.buy - totals.withdraw + totals.return) >= 0;
+}
+
+export function projectRepayment(entries: { amount: number; currency: Currency; kind: "investment" | "income"; interest_pct?: number | null }[], currency: Currency, rates: Rates) {
+  const promised = totalIn(entries.filter((entry) => entry.kind === "investment").map((entry) => ({ amount: debtTotal(entry.amount, entry.interest_pct ?? null), currency: entry.currency })), currency, rates);
+  const received = totalIn(entries.filter((entry) => entry.kind === "income"), currency, rates);
+  const precision = 10 ** CURRENCY_DECIMALS[currency];
+  return { total: promised, remaining: Math.round(Math.max(0, promised - received) * precision) / precision };
 }
 
 export function miningReturnAvailable(withdrawnBtc: number, returnedBtc: number): number {
@@ -262,6 +341,38 @@ export function kidAvailable(entries: KidEntry[], currency: Currency): number {
   const amount = (cap.notConverted.find((entry) => entry.currency === currency)?.amount ?? 0) + (currency === "USD" ? cap.usd : 0);
   const precision = 10 ** CURRENCY_DECIMALS[currency];
   return Math.round(amount * precision) / precision;
+}
+
+/** Only child purchases are expenses; loans and own-account transfers remain separate. */
+export function kidExpenseHistory<T extends { amount: number; currency: Currency; occurred_on: string; loan_id: string | null; transfer_holding_id: string | null; external_transfer?: boolean }>(entries: T[]) {
+  const months = new Map<string, T[]>();
+  for (const entry of entries) {
+    if (entry.amount >= 0 || entry.loan_id != null || entry.transfer_holding_id != null || entry.external_transfer) continue;
+    const month = entry.occurred_on.slice(0, 7);
+    const list = months.get(month) ?? [];
+    list.push(entry);
+    months.set(month, list);
+  }
+  return [...months.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([month, purchases]) => ({
+    month,
+    entries: [...purchases].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)),
+    totals: CURRENCIES.flatMap((currency) => {
+      const matching = purchases.filter((entry) => entry.currency === currency);
+      if (!matching.length) return [];
+      const precision = 10 ** CURRENCY_DECIMALS[currency];
+      return [{ currency, amount: Math.round(matching.reduce((sum, entry) => sum - entry.amount, 0) * precision) / precision }];
+    }),
+  }));
+}
+
+/** Group every child ledger operation by its recorded date, newest month and day first. */
+export function kidOperationMonths<T extends { occurred_on: string }>(entries: T[]) {
+  const months = new Map<string, T[]>();
+  for (const entry of entries) {
+    const month = entry.occurred_on.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), entry]);
+  }
+  return [...months.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([month, operations]) => ({ month, entries: operations.sort((a, b) => b.occurred_on.localeCompare(a.occurred_on)) }));
 }
 
 /** Outstanding child loans are assets, not spendable money. */

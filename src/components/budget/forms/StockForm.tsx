@@ -6,24 +6,27 @@ import { FormDrawer, Segmented } from "@/components/budget/FormDrawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { goalsQuery, holdingsQuery, plannedQuery, removeRow, saveStock, type Stock } from "@/lib/data";
+import { goalsQuery, holdingsQuery, kidQuery, miningQuery, stocksQuery, debtsQuery, quotesQuery, plannedQuery, removeRow, saveStock, type Stock } from "@/lib/data";
+import { projectsQuery } from "@/lib/projects";
+import { moveFinancialMoney } from "@/lib/financial-transfer";
 import { getMoexQuotes } from "@/lib/moex.functions";
-import { formatMoney, parseTransferAmount, stockPurchaseDebit } from "@/lib/finance";
+import { formatMoney, parseTransferAmount, stockPurchaseDebit, stockSaleQuantity, type Currency } from "@/lib/finance";
 import { useRates } from "@/hooks/use-rates";
 import { transferAccounts } from "@/lib/transfer";
 import { stockPaymentCandidates } from "@/lib/planned";
-import { purchaseStock } from "@/lib/stock-purchase";
 import { amountText, FormError, useFormMutation } from "./mutations";
 
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   editing: Stock | null;
+  initialSource?: string | undefined;
+  initialSourceCurrency?: Currency | undefined;
 }
 
 const toNum = (v: string) => Number(v.replace(/[\s\u00a0]/g, "").replace(",", "."));
 
-export function StockForm({ open, onOpenChange, editing }: Props) {
+export function StockForm({ open, onOpenChange, editing, initialSource, initialSourceCurrency }: Props) {
   const [ticker, setTicker] = useState("");
   const [qty, setQty] = useState("");
   const [avg, setAvg] = useState("");
@@ -33,16 +36,26 @@ export function StockForm({ open, onOpenChange, editing }: Props) {
   const [category, setCategory] = useState("Другое");
   const [date, setDate] = useState("");
   const [planId, setPlanId] = useState("none");
+  const [projectCurrency, setProjectCurrency] = useState<Currency>(initialSourceCurrency ?? "BYN");
   const qc = useQueryClient();
   const { rates } = useRates();
   const { data: goals = [] } = useQuery({ ...goalsQuery, enabled: open });
   const { data: holdings = [] } = useQuery({ ...holdingsQuery, enabled: open });
+  const { data: projects = [] } = useQuery({ ...projectsQuery, enabled: open });
+  const { data: mining = [] } = useQuery({ ...miningQuery, enabled: open });
+  const { data: stocks = [] } = useQuery({ ...stocksQuery, enabled: open });
+  const { data: debts = [] } = useQuery({ ...debtsQuery, enabled: open });
+  const { data: kid = [] } = useQuery({ ...kidQuery, enabled: open });
+  const { data: sourceQuotes } = useQuery({ ...quotesQuery(stocks.map((stock) => stock.ticker)), enabled: open && stocks.length > 0 });
   const { data: plans = [] } = useQuery({ ...plannedQuery(date.slice(0, 7)), enabled: open && Boolean(date) });
-  const accounts = useMemo(() => transferAccounts(goals, holdings), [goals, holdings]);
-  const source = accounts.find((account) => account.key === sourceKey);
+  const accounts = useMemo(() => transferAccounts(goals, holdings, kid, { projects, mining, stocks, debts }), [goals, holdings, kid, projects, mining, stocks, debts]);
+  const selectedSource = accounts.find((account) => account.key === sourceKey);
+  const source = selectedSource?.kind === "project" ? { ...selectedSource, currency: projectCurrency } : selectedSource;
+  const sourceStock = source?.kind === "stock" ? stocks.find((stock) => stock.id === source.id) : null;
+  const salePrice = sourceStock ? sourceQuotes?.quotes[sourceStock.ticker]?.price ?? null : null;
   const candidates = useMemo(() => stockPaymentCandidates(plans, category, date.slice(0, 7)), [plans, category, date]);
   useEffect(() => { setPlanId(candidates.length === 1 ? candidates[0]?.id ?? "none" : "none"); }, [candidates]);
-  useEffect(() => { if (!source) return; const value = stockPurchaseDebit(toNum(qty), toNum(avg), source.currency, rates); setDebit(value == null ? "" : amountText(value)); }, [source, qty, avg, rates]);
+  useEffect(() => { if (!source) return; const value = stockPurchaseDebit(toNum(qty), toNum(avg), source.currency, rates); setDebit(value == null ? "" : source.kind === "stock" ? amountText(stockSaleQuantity(value, salePrice)) : amountText(value)); }, [source?.key, source?.currency, source?.kind, qty, avg, rates, salePrice]);
 
   useEffect(() => {
     if (!open) return;
@@ -50,9 +63,9 @@ export function StockForm({ open, onOpenChange, editing }: Props) {
     setQty(amountText(editing?.quantity));
     setAvg(amountText(editing?.avg_price));
     setMode(editing ? "existing" : "purchase");
-    setSourceKey(""); setDebit(""); setCategory("Другое"); setPlanId("none");
+    setSourceKey(initialSource ?? ""); setProjectCurrency(initialSourceCurrency ?? "BYN"); setDebit(""); setCategory("Другое"); setPlanId("none");
     const now = new Date(); setDate(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`);
-  }, [open, editing]);
+  }, [open, editing, initialSource, initialSourceCurrency]);
 
   const close = () => onOpenChange(false);
   const save = useFormMutation(
@@ -69,8 +82,8 @@ export function StockForm({ open, onOpenChange, editing }: Props) {
       }
       if (!editing && mode === "purchase") {
         if (a == null || a <= 0) throw new FormError("Укажите цену покупки");
-        if (!source || source.kind === "kid") throw new FormError("Выберите, откуда списать деньги");
-        if (parseTransferAmount(debit, source.currency, source.balance) == null) throw new FormError("Проверьте сумму списания и остаток счёта");
+        if (!source) throw new FormError("Выберите, откуда списать деньги");
+        if (parseTransferAmount(debit, source.kind === "stock" ? "BTC" : source.currency, source.balance) == null) throw new FormError("Проверьте сумму списания и остаток счёта");
         if (!date) throw new FormError("Укажите дату покупки");
         if (candidates.length > 1 && planId === "none") throw new FormError("Выберите, какую обязательную трату оплатить");
       }
@@ -78,15 +91,15 @@ export function StockForm({ open, onOpenChange, editing }: Props) {
       if (error) throw new FormError(error);
       const quote = quotes[t];
       if (!quote) throw new FormError(`Не нашла ${t} на Мосбирже`);
-      if (!editing && mode === "purchase" && source && source.kind !== "kid" && a != null) {
-        const value = parseTransferAmount(debit, source.currency, source.balance);
+      if (!editing && mode === "purchase" && source && a != null) {
+        const value = parseTransferAmount(debit, source.kind === "stock" ? "BTC" : source.currency, source.balance);
         if (value == null) throw new FormError("На счёте недостаточно денег");
-        try { await purchaseStock({ ticker: t, name: quote.name, quantity: q, price: a, sourceKind: source.kind, sourceId: source.id, debit: value, category, date, ...(planId !== "none" ? { plannedId: planId } : {}) }); }
+        try { await moveFinancialMoney({ sourceKind: source.kind, sourceId: source.id, sourceCurrency: source.currency, target: { key: "stocks", kind: "stocks", name: "Акции", section: "Акции", currency: "RUB" }, amount: value, rates, ...(salePrice != null ? { salePrice } : {}), category, date, note: "", stock: { ticker: t, name: quote.name, quantity: q, price: a, ...(planId !== "none" ? { plannedId: planId } : {}) } }); }
         catch (error) { const message = typeof error === "object" && error != null && "message" in error ? String(error.message) : ""; throw new FormError(message.includes("NOT_ENOUGH") ? "На счёте недостаточно денег" : message.includes("ALREADY_PAID") ? "Эта обязательная трата уже оплачена" : "Не удалось записать покупку — деньги не списаны"); }
       } else await saveStock({ ticker: t, name: quote.name, quantity: q, avg_price: a }, editing?.id);
     },
     editing ? "Акции обновлены" : "Акции добавлены",
-    () => { for (const key of ["holdings", "goals", "transactions", "planned", "analytics"]) void qc.invalidateQueries({ queryKey: [key] }); close(); },
+    () => { for (const key of ["holdings", "goals", "kid", "mining", "mining-entries", "projects", "debts", "transactions", "planned", "analytics"]) void qc.invalidateQueries({ queryKey: [key] }); close(); },
   );
   const del = useFormMutation("stocks", async () => { if (editing) await removeRow("stocks", editing.id); }, "Акции перемещены в корзину", close);
 
@@ -117,8 +130,8 @@ export function StockForm({ open, onOpenChange, editing }: Props) {
         <p className="text-xs text-muted-foreground">Например: SBER — Сбербанк, GAZP — Газпром, LKOH — Лукойл, YDEX — Яндекс</p>
       </div>
       {!editing && mode === "purchase" && <>
-        <div className="grid min-w-0 gap-2"><Label htmlFor="stock-source">Откуда списать деньги</Label><Select value={sourceKey} onValueChange={setSourceKey}><SelectTrigger id="stock-source"><SelectValue placeholder="Выберите счёт или копилку" /></SelectTrigger><SelectContent>{accounts.map((account) => <SelectItem key={account.key} value={account.key}>{account.section} · {account.name} — {formatMoney(account.balance, account.currency)}</SelectItem>)}</SelectContent></Select>{accounts.length === 0 && <p className="text-sm text-muted-foreground">Добавьте счёт в сбережения или создайте копилку.</p>}</div>
-        {source && <AmountField id="stock-debit" label="Списать со счёта" value={debit} onChange={setDebit} currency={source.currency} size="md" />}
+        <div className="grid min-w-0 gap-2"><Label htmlFor="stock-source">Откуда списать деньги</Label><Select value={sourceKey} onValueChange={setSourceKey}><SelectTrigger id="stock-source"><SelectValue placeholder="Выберите источник" /></SelectTrigger><SelectContent>{accounts.map((account) => <SelectItem key={account.key} value={account.key}>{account.section} · {account.name}{account.kind === "project" ? "" : account.kind === "stock" ? ` — ${account.balance} шт.` : ` — ${formatMoney(account.balance, account.currency)}`}</SelectItem>)}</SelectContent></Select>{accounts.length === 0 && <p className="text-sm text-muted-foreground">Добавьте счёт в сбережения или создайте копилку.</p>}</div>
+        {source?.kind === "stock" ? <div className="grid gap-2"><Label htmlFor="stock-debit">Акций к продаже</Label><Input id="stock-debit" inputMode="decimal" value={debit} onChange={(e) => setDebit(e.target.value)} /></div> : source && <AmountField id="stock-debit" label={source.kind === "project" ? "Получено из проекта" : "Списать со счёта"} value={debit} onChange={setDebit} currency={source.currency} {...(source.kind === "project" ? { onCurrency: setProjectCurrency } : {})} size="md" />}
         <div className="grid min-w-0 gap-2"><Label htmlFor="stock-date">Дата покупки</Label><Input id="stock-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <CategoryPicker kind="expense" value={category} onChange={setCategory} />
         {candidates.length > 0 && <div className="grid min-w-0 gap-2"><Label htmlFor="stock-plan">Обязательная трата</Label><Select value={planId} onValueChange={(id) => { if (id === "none" || candidates.some((plan) => plan.id === id)) setPlanId(id); }}><SelectTrigger id="stock-plan"><SelectValue>{candidates.find((plan) => plan.id === planId)?.title ?? "Выбрать обязательную трату"}</SelectValue></SelectTrigger><SelectContent><SelectItem value="none">Выбрать обязательную трату</SelectItem>{candidates.map((plan) => <SelectItem key={plan.id} value={plan.id}>{plan.title} — {formatMoney(plan.amount, plan.currency)}</SelectItem>)}</SelectContent></Select></div>}

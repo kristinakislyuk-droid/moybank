@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import { isCurrency, type Currency, type TxnKind, type YieldPeriod } from "./finance";
+import { isCurrency, type Currency, type TxnKind, type YieldPeriod, type Rates } from "./finance";
 import { MOEX_REFRESH_MS } from "./moex";
 import { getMoexQuotes } from "./moex.functions";
 import { plannedCopies } from "./planned";
@@ -203,6 +203,7 @@ export const stocksQuery = queryOptions({
     const { data, error } = await supabase
       .from("stocks")
       .select("id, ticker, name, quantity, avg_price")
+      .gt("quantity", 0)
       .order("created_at");
     if (error) throw error;
     return (data ?? []).map((r) => ({
@@ -243,6 +244,7 @@ export interface TransferInput {
   category: string;
   note: string;
   occurredOn: string;
+  conversion?: { destinationCurrency: Currency; rates: Rates };
 }
 
 /** Atomically moves money between liquid sections or records the linked expense / child-capital entry. */
@@ -250,6 +252,18 @@ export function transferMoney(value: TransferInput) {
   if (value.sourceKind === "kid") {
     if (value.destinationKind !== "holding" || !value.destinationId || !value.sourceCurrency) throw new Error("DESTINATION_NOT_FOUND");
     return check(supabase.rpc("transfer_kid_to_holding", { p_holding_id: value.destinationId, p_amount: value.amount, p_currency: value.sourceCurrency, p_date: value.occurredOn, p_note: value.note }));
+  }
+  if (value.conversion) {
+    if (!value.destinationId || !value.sourceCurrency || (value.destinationKind !== "goal" && value.destinationKind !== "holding")) throw new Error("DESTINATION_NOT_FOUND");
+    return check(supabase.rpc("transfer_converted_money", {
+      p_source_kind: value.sourceKind,
+      p_source_id: value.sourceId,
+      p_destination_kind: value.destinationKind,
+      p_destination_id: value.destinationId,
+      p_amount: value.amount,
+      p_source_rate: value.conversion.rates[value.sourceCurrency],
+      p_destination_rate: value.conversion.rates[value.conversion.destinationCurrency],
+    }));
   }
   return check(
     supabase.rpc("transfer_money", {
@@ -291,15 +305,17 @@ export interface Mining {
   returned_btc: number;
   purchased_btc: number;
   purchased_usd: number;
+  priced_mined_btc: number;
+  mined_value_usd: number;
   note: string | null;
 }
 
 export const miningQuery = queryOptions({
   queryKey: ["mining"],
   queryFn: async (): Promise<Mining[]> => {
-    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, returned_btc, purchased_btc, purchased_usd, note").order("created_at");
+    const { data, error } = await supabase.from("mining").select("id, name, invested_usd, mined_btc, withdrawn_btc, returned_btc, purchased_btc, purchased_usd, priced_mined_btc, mined_value_usd, note").order("created_at");
     if (error) throw error;
-    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc), returned_btc: Number(r.returned_btc), purchased_btc: Number(r.purchased_btc), purchased_usd: Number(r.purchased_usd) }));
+    return (data ?? []).map((r) => ({ ...r, invested_usd: Number(r.invested_usd), mined_btc: Number(r.mined_btc), withdrawn_btc: Number(r.withdrawn_btc), returned_btc: Number(r.returned_btc), purchased_btc: Number(r.purchased_btc), purchased_usd: Number(r.purchased_usd), priced_mined_btc: Number(r.priced_mined_btc), mined_value_usd: Number(r.mined_value_usd) }));
   },
 });
 
@@ -312,6 +328,9 @@ export const recordMining = (id: string, amount: number, kind: "add" | "withdraw
 
 export const buyMiningBitcoin = (id: string, btc: number, usd: number) =>
   check(supabase.rpc("buy_mining_bitcoin", { p_id: id, p_btc: btc, p_usd: usd }));
+
+export const recordPricedMining = (id: string, btc: number, price: number) =>
+  check(supabase.rpc("record_priced_mining", { p_id: id, p_btc: btc, p_price: price }));
 
 /* ---------- Custom categories ---------- */
 
@@ -539,6 +558,7 @@ export interface KidCapitalEntry {
   category: string | null;
   loan_id: string | null;
   transfer_holding_id: string | null;
+  external_transfer: boolean;
 }
 
 export const kidQuery = queryOptions({
@@ -546,7 +566,7 @@ export const kidQuery = queryOptions({
   queryFn: async (): Promise<KidCapitalEntry[]> => {
     const { data, error } = await supabase
       .from("kid_capital")
-      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category, loan_id, transfer_holding_id")
+      .select("id, occurred_on, amount, currency, note, usd_amount, converted_on, category, loan_id, transfer_holding_id, external_transfer")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw error;

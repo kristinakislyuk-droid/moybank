@@ -134,6 +134,83 @@
       "when": 1796637559939,
       "tag": "0018_passkey_request_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796637950584,
+      "tag": "0019_converted_transfers_and_project_interest",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796638246518,
+      "tag": "0020_stock_dividend_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796638417554,
+      "tag": "0021_allow_dividends_in_recycle_bin",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796638534964,
+      "tag": "0022_mining_acquisition_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796639147874,
+      "tag": "0023_mining_history_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796639216007,
+      "tag": "0024_mining_history_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796639306931,
+      "tag": "0025_optional_mining_history_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796639476783,
+      "tag": "0026_transfers_to_financial_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796639748158,
+      "tag": "0027_all_financial_transfer_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796639985505,
+      "tag": "0028_stock_transfer_payment_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796640242353,
+      "tag": "0029_initial_mining_history_price_type",
+      "breakpoints": true
     }
   ]
 }

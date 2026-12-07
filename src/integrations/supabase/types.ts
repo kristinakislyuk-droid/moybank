@@ -150,6 +150,7 @@ export type Database = {
           converted_on: string | null
           created_at: string
           currency: string
+          external_transfer: boolean
           id: string
           loan_id: string | null
           note: string | null
@@ -165,6 +166,7 @@ export type Database = {
           converted_on?: string | null
           created_at?: string
           currency?: string
+          external_transfer?: boolean
           id?: string
           loan_id?: string | null
           note?: string | null
@@ -179,6 +181,7 @@ export type Database = {
           converted_on?: string | null
           created_at?: string
           currency?: string
+          external_transfer?: boolean
           id?: string
           loan_id?: string | null
           note?: string | null
@@ -271,8 +274,10 @@ export type Database = {
           id: string
           invested_usd: number
           mined_btc: number
+          mined_value_usd: number
           name: string
           note: string | null
+          priced_mined_btc: number
           purchased_btc: number
           purchased_usd: number
           returned_btc: number
@@ -285,8 +290,10 @@ export type Database = {
           id?: string
           invested_usd?: number
           mined_btc?: number
+          mined_value_usd?: number
           name: string
           note?: string | null
+          priced_mined_btc?: number
           purchased_btc?: number
           purchased_usd?: number
           returned_btc?: number
@@ -298,8 +305,10 @@ export type Database = {
           id?: string
           invested_usd?: number
           mined_btc?: number
+          mined_value_usd?: number
           name?: string
           note?: string | null
+          priced_mined_btc?: number
           purchased_btc?: number
           purchased_usd?: number
           returned_btc?: number
@@ -307,6 +316,57 @@ export type Database = {
           withdrawn_btc?: number
         }
         Relationships: []
+      }
+      mining_entries: {
+        Row: {
+          btc: number
+          created_at: string
+          id: string
+          kind: string
+          mining_id: string
+          note: string | null
+          occurred_on: string | null
+          price_usd: number | null
+          transfer_locked: boolean
+          usd_amount: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          btc: number
+          created_at?: string
+          id?: string
+          kind: string
+          mining_id: string
+          note?: string | null
+          occurred_on?: string | null
+          price_usd?: number | null
+          transfer_locked?: boolean
+          usd_amount?: number
+          user_id?: string
+        }
+        Update: {
+          btc?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          mining_id?: string
+          note?: string | null
+          occurred_on?: string | null
+          price_usd?: number | null
+          transfer_locked?: boolean
+          usd_amount?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_entries_mining_id_fkey"
+            columns: ["mining_id"]
+            isOneToOne: false
+            referencedRelation: "mining"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       passkey_challenges: {
         Row: {
@@ -422,6 +482,7 @@ export type Database = {
           created_at: string
           currency: string
           id: string
+          interest_pct: number | null
           kind: string
           note: string | null
           occurred_on: string
@@ -434,6 +495,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          interest_pct?: number | null
           kind: string
           note?: string | null
           occurred_on?: string
@@ -445,6 +507,7 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
+          interest_pct?: number | null
           kind?: string
           note?: string | null
           occurred_on?: string
@@ -655,6 +718,46 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_dividends: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          paid_on: string
+          per_share: number
+          quantity: number
+          stock_name: string | null
+          ticker: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_on: string
+          per_share: number
+          quantity: number
+          stock_name?: string | null
+          ticker: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_on?: string
+          per_share?: number
+          quantity?: number
+          stock_name?: string | null
+          ticker?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       stocks: {
         Row: {
           avg_price: number | null
@@ -814,6 +917,31 @@ export type Database = {
         }
         Returns: string
       }
+      move_financial_money: {
+        Args: {
+          p_amount: number
+          p_btc_rate: number
+          p_category: string
+          p_date: string
+          p_destination_id: string
+          p_destination_kind: string
+          p_destination_rate: number
+          p_interest?: number
+          p_note: string
+          p_person?: string
+          p_planned_id?: string
+          p_sale_price: number
+          p_source_currency: string
+          p_source_id: string
+          p_source_kind: string
+          p_source_rate: number
+          p_stock_name?: string
+          p_stock_price?: number
+          p_stock_qty?: number
+          p_ticker?: string
+        }
+        Returns: undefined
+      }
       purchase_stock: {
         Args: {
           p_category: string
@@ -831,6 +959,10 @@ export type Database = {
       }
       record_mining: {
         Args: { p_amount: number; p_id: string; p_kind: string }
+        Returns: undefined
+      }
+      record_priced_mining: {
+        Args: { p_btc: number; p_id: string; p_price: number }
         Returns: undefined
       }
       rename_investment_section: {
@@ -857,6 +989,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      transfer_converted_money: {
+        Args: {
+          p_amount: number
+          p_destination_id: string
+          p_destination_kind: string
+          p_destination_rate: number
+          p_source_id: string
+          p_source_kind: string
+          p_source_rate: number
+        }
+        Returns: number
+      }
       transfer_kid_to_holding: {
         Args: {
           p_amount: number
@@ -879,6 +1023,38 @@ export type Database = {
           p_source_kind: string
         }
         Returns: undefined
+      }
+      transfer_to_section: {
+        Args: {
+          p_amount: number
+          p_btc_rate: number
+          p_category: string
+          p_date: string
+          p_destination_id: string
+          p_destination_kind: string
+          p_destination_rate: number
+          p_interest?: number
+          p_note: string
+          p_person?: string
+          p_source_id: string
+          p_source_kind: string
+          p_source_rate: number
+        }
+        Returns: undefined
+      }
+      write_mining_entry: {
+        Args: {
+          p_btc?: number
+          p_date?: string
+          p_delete?: boolean
+          p_id?: string
+          p_kind?: string
+          p_mining_id?: string
+          p_note?: string
+          p_price?: number
+          p_usd?: number
+        }
+        Returns: string
       }
     }
     Enums: {
