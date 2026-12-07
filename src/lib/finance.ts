@@ -294,6 +294,63 @@ export function monthlyAnalytics(txns: Txn[], endMonth: string, currency: Curren
   });
 }
 
+export interface AnalyticsDebt {
+  amount: number;
+  currency: Currency;
+  interest_pct: number | null;
+  direction: "i_owe" | "owed_to_me";
+  issued_on: string | null;
+  returned_on: string | null;
+  is_settled: boolean;
+}
+
+/** Historical debt balances use explicit issue/return dates, not invented dates. */
+export function debtAnalytics(debts: AnalyticsDebt[], endMonth: string, currency: Currency, rates: Rates) {
+  const totals = (items: AnalyticsDebt[]) => ({
+    owed: totalIn(items.filter((d) => d.direction === "i_owe").map((d) => ({ amount: debtTotal(d.amount, d.interest_pct), currency: d.currency })), currency, rates),
+    receivable: totalIn(items.filter((d) => d.direction === "owed_to_me").map((d) => ({ amount: debtTotal(d.amount, d.interest_pct), currency: d.currency })), currency, rates),
+  });
+  const dated = debts.filter((d) => d.issued_on != null && (!d.is_settled || d.returned_on != null));
+  return {
+    current: totals(debts.filter((d) => !d.is_settled)),
+    undated: debts.length - dated.length,
+    series: Array.from({ length: 6 }, (_, index) => {
+      const month = shiftMonth(endMonth, index - 5);
+      const end = monthRange(month).to;
+      return { month, ...totals(dated.filter((d) => d.issued_on != null && d.issued_on <= end && (d.returned_on == null || d.returned_on > end))) };
+    }),
+  };
+}
+
+/** Project trends preserve their own ledger, including the opening balance before the window. */
+export function projectAnalytics(entries: { amount: number; currency: Currency; kind: "investment" | "income"; occurred_on: string }[], endMonth: string, currency: Currency, rates: Rates) {
+  return Array.from({ length: 6 }, (_, index) => {
+    const month = shiftMonth(endMonth, index - 5);
+    const end = monthRange(month).to;
+    const monthly = projectSummary(entries.filter((e) => e.occurred_on.startsWith(month)), currency, rates);
+    const cumulative = projectSummary(entries.filter((e) => e.occurred_on <= end), currency, rates);
+    return { month, ...monthly, cumulativeProfit: cumulative.profit };
+  });
+}
+
+/** Current investment snapshots do not imply a historical valuation series. */
+export function investmentAnalytics(
+  holdings: ({ kind: string; amount: number } & InvestmentYield)[],
+  stocks: { ticker: string; quantity: number; avg_price: number | null }[],
+  mining: { invested_usd: number; purchased_usd: number; mined_btc: number; withdrawn_btc: number; returned_btc: number; purchased_btc: number }[],
+  prices: Record<string, number | null>, currency: Currency, rates: Rates,
+) {
+  const investments = holdings.filter((h) => h.kind === "investment");
+  return [
+    { name: "Вклады и бизнес", invested: investments.every((h) => h.invested != null) ? totalIn(investments.map((h) => ({ amount: h.invested ?? 0, currency: h.currency })), currency, rates) : null,
+      value: totalIn(investments, currency, rates), owed: totalIn(investments.map((h) => ({ amount: investmentIncome(h)?.owed ?? 0, currency: h.currency })), currency, rates) },
+    { name: "Акции", invested: stocks.every((s) => s.avg_price != null) ? totalIn(stocks.map((s) => ({ amount: s.quantity * (s.avg_price ?? 0), currency: "RUB" })), currency, rates) : null,
+      value: stocks.every((s) => prices[s.ticker] != null) ? totalIn(stocks.map((s) => ({ amount: positionValue(s.quantity, prices[s.ticker] ?? null) ?? 0, currency: "RUB" })), currency, rates) : null, owed: 0 },
+    { name: "Биткоин / майнинг", invested: totalIn(mining.map((m) => ({ amount: miningInvested(m.invested_usd, m.purchased_usd), currency: "USD" })), currency, rates),
+      value: totalIn(mining.map((m) => ({ amount: miningBalance(m.mined_btc, m.withdrawn_btc, m.returned_btc, m.purchased_btc), currency: "BTC" })), currency, rates), owed: 0 },
+  ];
+}
+
 export interface PlannedItem {
   amount: number;
   currency: Currency;

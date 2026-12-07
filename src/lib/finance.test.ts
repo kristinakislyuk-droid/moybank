@@ -11,6 +11,9 @@ import {
   kidTotalCapital,
   miningInvested,
   monthlyAnalytics,
+  debtAnalytics,
+  projectAnalytics,
+  investmentAnalytics,
   projectSummary,
   stockPurchaseDebit,
   miningReturnAvailable,
@@ -179,6 +182,29 @@ describe("investment income", () => {
 import { addCoin, debtTotal, kidCapital, kidAvailable, miningStats, planSummary, miningBalance, validDebtDates } from "./finance";
 
 describe("new rules", () => {
+  it("debt diagrams include interest and remove returned loans from the repayment month", () => {
+    const debt = { amount: 1000, currency: "BYN" as const, interest_pct: 10, direction: "owed_to_me" as const, issued_on: "2026-11-01", returned_on: "2026-12-02", is_settled: true };
+    const result = debtAnalytics([debt, { ...debt, direction: "i_owe", amount: 100, interest_pct: null, returned_on: null, is_settled: false }], "2026-12", "BYN", rates);
+    expect(result.current).toEqual({ owed: 100, receivable: 0 });
+    expect(result.series.at(-2)).toEqual({ month: "2026-11", owed: 100, receivable: 1100 });
+    expect(result.series.at(-1)).toEqual({ month: "2026-12", owed: 100, receivable: 0 });
+  });
+  it("undated debts remain in current totals without inventing historical balances", () => {
+    const result = debtAnalytics([{ amount: 50, currency: "USD", interest_pct: null, direction: "i_owe", issued_on: null, returned_on: null, is_settled: false }], "2026-12", "BYN", rates);
+    expect(result.current.owed).toBe(150);
+    expect(result.undated).toBe(1);
+    expect(result.series.every((row) => row.owed === 0)).toBe(true);
+  });
+  it("project trends retain opening investments and exclude future income", () => {
+    const rows = projectAnalytics([{ amount: 1000, currency: "BYN", kind: "investment", occurred_on: "2026-01-01" }, { amount: 500, currency: "USD", kind: "income", occurred_on: "2026-12-01" }, { amount: 900, currency: "BYN", kind: "income", occurred_on: "2027-01-01" }], "2026-12", "BYN", rates);
+    expect(rows.at(0)?.cumulativeProfit).toBe(-1000);
+    expect(rows.at(-1)).toEqual({ month: "2026-12", invested: 0, received: 1500, profit: 1500, cumulativeProfit: 500 });
+  });
+  it("investment diagrams preserve missing quotes and value only held bitcoin", () => {
+    const rows = investmentAnalytics([], [{ ticker: "SBER", quantity: 10, avg_price: 300 }], [{ invested_usd: 500, purchased_usd: 180, mined_btc: 0.01, withdrawn_btc: 0.004, returned_btc: 0.002, purchased_btc: 0.003 }], {}, "USD", rates);
+    expect(rows.at(1)?.value).toBeNull();
+    expect(rows.at(2)).toEqual({ name: "Биткоин / майнинг", invested: 680, value: 660, owed: 0 });
+  });
   it("buying bitcoin increases holdings and cost without changing mining production", () => {
     expect(miningBalance(0.01, 0.004, 0.002, 0.003)).toBe(0.011);
     expect(miningInvested(500, 180)).toBe(680);

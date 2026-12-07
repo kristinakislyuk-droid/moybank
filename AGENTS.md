@@ -56,5 +56,5 @@ use the editor.
 - The recycle bin archives DELETE snapshots; its RPC checks owner, tables and dependencies before atomic restoration.
 - Project ledgers stay separate from household transactions; finance.ts computes cash profit and child loan totals.
 - Paid plans update linked expenses atomically; chosen monthly copies start unpaid and future months remain accessible.
-- Section names use owner settings; analytics reads owner transactions and computes monthly series in finance.ts.
+- Section names use owner settings; analytics uses owner-scoped ledgers with pure calculations in finance.ts and shared AnalyticsCharts views. Historical trends use recorded dates only; investment valuations stay current snapshots because price history is not stored.
 - Stock purchases atomically debit a liquid source, add shares and one expense, and pay the selected matching plan.
