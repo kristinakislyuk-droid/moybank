@@ -211,6 +211,20 @@
       "when": 1796640242353,
       "tag": "0029_initial_mining_history_price_type",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796640934782,
+      "tag": "0030_china_purchase_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796641186309,
+      "tag": "0031_china_shipping_usd_defaults",
+      "breakpoints": true
     }
   ]
 }

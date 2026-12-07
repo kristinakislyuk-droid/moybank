@@ -42,6 +42,49 @@ export function convert(amount: number, from: Currency, to: Currency, rates: Rat
   return (amount * rates[from]) / rates[to];
 }
 
+/** Yuan is available in the China ledger without changing household accounts. */
+export type ChinaCurrency = Currency | "CNY";
+export const CHINA_CURRENCIES = ["CNY", ...CURRENCIES] as const;
+export type ChinaRates = Partial<Record<ChinaCurrency, number>>;
+export function isChinaCurrency(value: unknown): value is ChinaCurrency {
+  return value === "CNY" || isCurrency(value);
+}
+export function formatChinaMoney(amount: number, currency: ChinaCurrency): string {
+  return currency === "CNY" ? `${new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} ¥` : formatMoney(amount, currency);
+}
+export function parseChinaNumber(input: string): number | null {
+  const text = input.replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+export interface ChinaPurchaseMath {
+  quantity: number; weight_kg: number; purchase_amount: number; purchase_currency: ChinaCurrency;
+  china_rate: number; china_currency: ChinaCurrency; belarus_rate: number; belarus_currency: ChinaCurrency;
+  belarus_unit_price: number | null; comparison_currency: ChinaCurrency;
+}
+export function chinaPurchaseSummary(item: ChinaPurchaseMath, target: Currency, rates: ChinaRates) {
+  function money(amount: number, from: ChinaCurrency): number | null {
+    if (from === target) return amount;
+    const source = rates[from], destination = rates[target];
+    return source != null && destination != null && source > 0 && destination > 0 ? amount * source / destination : null;
+  }
+  const purchase = money(item.purchase_amount, item.purchase_currency);
+  const chinaShipping = money(item.weight_kg * item.china_rate, item.china_currency);
+  const belarusShipping = money(item.weight_kg * item.belarus_rate, item.belarus_currency);
+  const shipping = chinaShipping == null || belarusShipping == null ? null : chinaShipping + belarusShipping;
+  const total = purchase == null || shipping == null ? null : purchase + shipping;
+  const comparison = item.belarus_unit_price == null ? null : money(item.belarus_unit_price * item.quantity, item.comparison_currency);
+  const savings = total == null || comparison == null ? null : comparison - total;
+  return { purchase, chinaShipping, belarusShipping, shipping, total, comparison, savings };
+}
+export function chinaLedgerSummary(items: ChinaPurchaseMath[], target: Currency, rates: ChinaRates) {
+  const rows = items.map((item) => chinaPurchaseSummary(item, target, rates));
+  const sum = (values: (number | null)[]) => values.some((v) => v == null) ? null : values.reduce<number>((n, v) => n + (v ?? 0), 0);
+  const compared = rows.filter((r) => r.savings != null);
+  return { total: sum(rows.map((r) => r.total)), shipping: sum(rows.map((r) => r.shipping)), savings: compared.length ? sum(compared.map((r) => r.savings)) : null, compared: compared.length, missing: rows.length - compared.length };
+}
+
 export interface Summary {
   income: number;
   expense: number;

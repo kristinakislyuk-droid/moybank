@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Baby, HandCoins, LayoutGrid, PiggyBank, Sparkles } from "lucide-react";
+import { Baby, HandCoins, LayoutGrid, Package, PiggyBank, Sparkles } from "lucide-react";
 
 const TABS = [
   { to: "/dashboard", label: "Обзор", icon: LayoutGrid },
@@ -7,6 +7,7 @@ const TABS = [
   { to: "/wishes", label: "Желания", icon: Sparkles },
   { to: "/debts", label: "Долги", icon: HandCoins },
   { to: "/kid", label: "Мишка", icon: Baby },
+  { to: "/china", label: "Китай", icon: Package },
 ] as const;
 
 export function AppNav() {
@@ -15,12 +16,12 @@ export function AppNav() {
       aria-label="Разделы"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <ul className="mx-auto grid h-16 max-w-xl grid-cols-5">
+      <ul className="mx-auto grid h-16 max-w-xl grid-cols-6">
         {TABS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <Link
               to={to}
-              className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground transition-colors data-[status=active]:text-foreground"
+              className="flex h-full min-w-0 flex-col items-center justify-center gap-1 text-[9px] font-semibold text-muted-foreground transition-colors data-[status=active]:text-foreground sm:text-[11px]"
               activeProps={{ "aria-current": "page" }}
             >
               {({ isActive }) => (

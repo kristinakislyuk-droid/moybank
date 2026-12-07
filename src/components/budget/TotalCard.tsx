@@ -8,11 +8,12 @@ interface Props {
   currency: Currency;
   onCurrency: (c: Currency) => void;
   note?: string;
+  missingLabel?: string;
   children?: ReactNode;
 }
 
 /** Dark headline card with the converted total and a currency switcher. */
-export function TotalCard({ title, value, currency, onCurrency, note, children }: Props) {
+export function TotalCard({ title, value, currency, onCurrency, note, missingLabel, children }: Props) {
   return (
     <section className="rounded-3xl bg-ink-gradient p-5 text-ink-foreground shadow-float animate-rise">
       <p className="text-sm text-ink-muted">{title}</p>
@@ -20,6 +21,8 @@ export function TotalCard({ title, value, currency, onCurrency, note, children }
         <p className="mt-1.5 font-display text-[2.2rem] font-semibold leading-tight">
           {formatMoney(value, currency).replace(/\u00a0/g, " ")}
         </p>
+      ) : missingLabel ? (
+        <p className="mt-2 font-display text-xl font-semibold">{missingLabel}</p>
       ) : (
         <div className="mt-2 h-9 w-2/3 animate-pulse rounded-xl bg-ink-foreground/10" />
       )}

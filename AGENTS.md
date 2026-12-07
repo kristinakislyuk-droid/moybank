@@ -54,7 +54,8 @@ use the editor.
 - Mining entries are an owner-RPC ledger; triggers recalculate totals and reject negative balances or excess returns. Old aggregates keep unknown dates; restoring a miner restores credits before withdrawals and returns.
 - Child transfers use the per-user lock and an atomic owner RPC; immutable linked debits prevent detached credits.
 - The recycle bin archives DELETE snapshots; its RPC checks owner, tables and dependencies before atomic restoration.
-- Project ledgers stay separate from household transactions; finance.ts computes cash profit, child loans and one-time principal-plus-interest repayment totals. Promised repayment never counts as received cash.
+- Project ledgers stay separate; finance.ts calculates cash profit, child loans and one-time repayment totals. Promises are not cash.
+- China uses an owner ledger and finance.ts for shipping/savings, avoiding double household debits.
 - Paid plans update linked expenses atomically; chosen monthly copies start unpaid and future months remain accessible.
 - Section names use owner settings; analytics uses owner-scoped ledgers with pure calculations in finance.ts and shared AnalyticsCharts views. Historical trends use recorded dates only; investment valuations stay current snapshots because price history is not stored.
 - Stock purchases atomically debit a liquid source, add shares and one expense, and pay the selected matching plan.

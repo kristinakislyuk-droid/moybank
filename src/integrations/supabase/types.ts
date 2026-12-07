@@ -42,6 +42,95 @@ export type Database = {
         }
         Relationships: []
       }
+      china_purchases: {
+        Row: {
+          belarus_currency: string
+          belarus_rate: number
+          belarus_unit_price: number | null
+          china_currency: string
+          china_rate: number
+          comparison_currency: string
+          comparison_url: string | null
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          occurred_on: string
+          product_url: string | null
+          purchase_amount: number
+          purchase_currency: string
+          quantity: number
+          user_id: string
+          weight_kg: number
+        }
+        ComputedFields: never
+        Insert: {
+          belarus_currency?: string
+          belarus_rate?: number
+          belarus_unit_price?: number | null
+          china_currency?: string
+          china_rate?: number
+          comparison_currency?: string
+          comparison_url?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          occurred_on?: string
+          product_url?: string | null
+          purchase_amount: number
+          purchase_currency?: string
+          quantity?: number
+          user_id?: string
+          weight_kg?: number
+        }
+        Update: {
+          belarus_currency?: string
+          belarus_rate?: number
+          belarus_unit_price?: number | null
+          china_currency?: string
+          china_rate?: number
+          comparison_currency?: string
+          comparison_url?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
+          occurred_on?: string
+          product_url?: string | null
+          purchase_amount?: number
+          purchase_currency?: string
+          quantity?: number
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
+      china_settings: {
+        Row: {
+          belarus_currency: string
+          belarus_rate: number
+          china_currency: string
+          china_rate: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          belarus_currency?: string
+          belarus_rate?: number
+          china_currency?: string
+          china_rate?: number
+          user_id?: string
+        }
+        Update: {
+          belarus_currency?: string
+          belarus_rate?: number
+          china_currency?: string
+          china_rate?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       debts: {
         Row: {
           amount: number
