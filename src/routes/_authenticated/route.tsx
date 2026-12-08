@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { ArrowRightLeft, Settings } from "lucide-react";
+import { ArrowRightLeft, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { AppNav } from "@/components/budget/AppNav";
@@ -28,6 +28,9 @@ function AppLayout() {
       <header className="flex items-center justify-between">
         <BrandMark to="/dashboard" />
         <div className="flex items-center gap-1">
+          <Button asChild variant="ghost" size="icon" title="Корзина">
+            <Link to="/trash" aria-label="Корзина"><Trash2 className="size-5" /></Link>
+          </Button>
           <Button
             type="button"
             variant="ghost"
